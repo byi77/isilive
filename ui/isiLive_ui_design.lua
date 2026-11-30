@@ -725,7 +725,8 @@ end
 
 local function SizeFont(fontString, size)
   local path, _, flags = fontString:GetFont()
-  local localePath = type(UICommon.GetLocaleFontPath) == "function" and UICommon.GetLocaleFontPath() or nil
+  local requiredFontPath = UICommon.GetRequiredFontPath or UICommon.GetLocaleFontPath
+  local localePath = type(requiredFontPath) == "function" and requiredFontPath() or nil
   path = localePath or path
   if type(path) == "string" and path ~= "" then
     fontString:SetFont(path, size, flags)

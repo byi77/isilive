@@ -18,10 +18,8 @@ local function ApplyFontStringSize(fontString, size)
   end
 
   local uiCommon = addonTable and addonTable.UICommon
-  local localeFontPath = type(uiCommon) == "table"
-      and type(uiCommon.GetLocaleFontPath) == "function"
-      and uiCommon.GetLocaleFontPath()
-    or nil
+  local requiredFontPath = type(uiCommon) == "table" and (uiCommon.GetRequiredFontPath or uiCommon.GetLocaleFontPath)
+  local localeFontPath = type(requiredFontPath) == "function" and requiredFontPath() or nil
   fontString:SetFont(localeFontPath or fontPath, size, fontFlags)
 end
 

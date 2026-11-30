@@ -176,6 +176,7 @@ local BUILTIN_FONT_LABELS = {
   arial = "Arial Narrow", -- i18n-ok
   morpheus = "Morpheus", -- i18n-ok
   skurri = "Skurri", -- i18n-ok
+  roboto = "Roboto", -- i18n-ok
 }
 
 local function BuildFontFamilySettingsOptions(labels)
@@ -233,7 +234,7 @@ local function CreateFontFamilySelector(canvas, yOffset, labels, config, onChang
     {
       descriptionKey = "SETTINGS_FONT_FAMILY_DESC",
       descriptionText = labels.SETTINGS_FONT_FAMILY_DESC
-        or "Font used across the isiLive interface. Languages that need their own font keep it.",
+        or "Font used across the isiLive interface. Roboto and Arial Narrow also cover Russian.",
       descriptionWidth = DISPLAY_CHECKBOX_DESCRIPTION_WIDTH,
       descriptionWordWrap = true,
     }
@@ -1315,7 +1316,7 @@ function SettingsSections.RefreshDisplayControls(controls, labels, db, config)
     SetControlDescription(
       controls.uiFontFamily,
       labels.SETTINGS_FONT_FAMILY_DESC
-        or "Font used across the isiLive interface. Languages that need their own font keep it."
+        or "Font used across the isiLive interface. Roboto and Arial Narrow also cover Russian."
     )
     -- Rebuilt rather than reused: a media pool can appear or vanish between
     -- openings of the panel, and the default entry is localized.

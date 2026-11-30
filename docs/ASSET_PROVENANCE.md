@@ -88,6 +88,12 @@ Pflegepflicht:
   einer erneuten Veroeffentlichung ueber Ersatz oder Entfernung entschieden
   werden.
 
+## Schriften
+
+| Pfad | Herkunft | Lizenzstatus |
+| --- | --- | --- |
+| `media/fonts/Roboto-Regular.ttf` | Roboto, The Roboto Project Authors, https://github.com/googlefonts/roboto-classic; byte-gleich uebernommen aus der Kopie in isiStatsForever (`2026-11-30`) | SIL Open Font License 1.1 ohne Reserved Font Name; Weitergabe mit Software erlaubt, Lizenztext liegt unveraendert als `media/fonts/OFL.txt` daneben und muss mitgeliefert werden |
+
 ## Texturen
 
 Der Maintainer hat am `2026-07-22` bestaetigt, dass alle gebuendelten Texturen

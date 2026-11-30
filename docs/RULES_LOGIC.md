@@ -1303,8 +1303,11 @@ Diese Datei ist die verbindliche Quelle fuer Usecase- und Runtime-Regeln, die im
 ### RULE-RURU-KYRILLISCHER-UI-FONT
 - Regelnummer: 62
 - Status: aktiv
-- Zusammenfassung: Bei aktivierter Addon-Sprache `ruRU` muessen lokalisierte Hauptfenster-Texte und gefittete Button-Labels einen kyrillisch-faehigen WoW-Font verwenden. Addon-eigene sichtbare FontStrings und private isiLive-Tooltips, die lokalisierte Strings, Blizzard-API-Daten, Spieler-/Realmnamen, Dungeon-/Mapnamen oder andere konkrete UI-Payload-Strings mit kyrillischen UTF-8-Zeichen rendern, muessen vor dem Schreiben des Textes auf einen kyrillisch-faehigen Font wechseln, damit russische Strings auch auf nicht-russischen Clients nicht als Platzhalterkaestchen gerendert werden. Blizzard-eigene Fenster werden von dieser Regel nicht umgebaut. Nicht ueberschriebene Locales und nicht-kyrillische Payload-Texte duerfen ihren bestehenden Font unveraendert behalten beziehungsweise nach einem vorherigen kyrillischen Payload wiederherstellen.
+- Zusammenfassung: Bei aktivierter Addon-Sprache `ruRU` muessen lokalisierte Hauptfenster-Texte und gefittete Button-Labels einen kyrillisch-faehigen WoW-Font verwenden. Addon-eigene sichtbare FontStrings und private isiLive-Tooltips, die lokalisierte Strings, Blizzard-API-Daten, Spieler-/Realmnamen, Dungeon-/Mapnamen oder andere konkrete UI-Payload-Strings mit kyrillischen UTF-8-Zeichen rendern, muessen vor dem Schreiben des Textes auf einen kyrillisch-faehigen Font wechseln, damit russische Strings auch auf nicht-russischen Clients nicht als Platzhalterkaestchen gerendert werden. Blizzard-eigene Fenster werden von dieser Regel nicht umgebaut. Nicht ueberschriebene Locales und nicht-kyrillische Payload-Texte duerfen ihren bestehenden Font unveraendert behalten beziehungsweise nach einem vorherigen kyrillischen Payload wiederherstellen. Eine vom Nutzer gewaehlte, als kyrillisch-faehig markierte Schrift (Roboto, Arial Narrow) erfuellt diese Anforderung selbst und wird weder durch das Locale-Override noch durch das Kyrillisch-Veto ersetzt.
 - Erforderliche Tests:
+  - UICommon.GetPreferredFontPath keeps a Cyrillic-capable pick under ruRU
+  - UICommon.ApplyReadableFontForText keeps Roboto for Cyrillic text
+  - UICommon.ApplyReadableFontForText still vetoes the template font for Cyrillic text
   - UICommon.ApplyLocaleFont uses Cyrillic-capable font for ruRU addon locale
   - UICommon.ApplyLocaleFont leaves non-overridden locales unchanged
   - UICommon.ApplyReadableFontForText uses Cyrillic-capable font for Cyrillic payload text
@@ -2298,16 +2301,20 @@ Diese Datei ist die verbindliche Quelle fuer Usecase- und Runtime-Regeln, die im
 ### RULE-UI-SCHRIFTWAHL-LOCALE-VORRANG
 - Regelnummer: 116
 - Status: aktiv
-- Zusammenfassung: Die waehlbare Oberflaechenschrift (`IsiLiveDB.uiFontFamily`) wird in `ui/isiLive_ui_fonts.lua` aufgeloest und ueber `UICommon.ApplyLocaleFont` angewendet. Ein Locale-Font-Override (ruRU) gewinnt immer gegen die Nutzerauswahl, und das zeichenbasierte Kyrillisch-Veto in `ApplyReadableFontForText` gewinnt gegen beide -- ein kyrillischer Spielername bleibt auch unter einer reinen Lateinschrift lesbar. Leere und unbekannte Schluessel loesen zu keiner Schrift auf; die Vorlagenschrift bleibt unangetastet. Die Auswahl bleibt auf mitgelieferte Clientschriften begrenzt (ein gemeinsamer Medienpool wurde am 2026-09-13 verworfen: mit geladenem Pool wuchs die Liste auf Dutzende Eintraege, und der Settings-Dropdown rendert jede Option als Button ohne Scrollen). `UICommon.ApplyLocaleFont` verzeichnet jeden besuchten FontString in einer schwach referenzierten Tabelle -- auch wenn keine Schrift gesetzt wird --, und `UICommon.RefreshTrackedFonts` wendet die aktuelle Entscheidung darauf erneut an. Ohne diesen Schritt bliebe ein Schriftwechsel wirkungslos, weil die Zuweisungen in der Erzeugung gepoolter Roster-Zeilen stehen.
+- Zusammenfassung: Die waehlbare Oberflaechenschrift (`IsiLiveDB.uiFontFamily`) wird in `ui/isiLive_ui_fonts.lua` aufgeloest und ueber `UICommon.ApplyLocaleFont` angewendet. Ein Locale-Font-Override (ruRU) gewinnt gegen eine reine Lateinschrift, und das zeichenbasierte Kyrillisch-Veto in `ApplyReadableFontForText` gewinnt gegen beide -- ein kyrillischer Spielername bleibt auch unter einer reinen Lateinschrift lesbar. Eine als `cyrillic = true` markierte Auswahl (Roboto, Arial Narrow) erfuellt beide Anforderungen selbst und bleibt stehen (`UICommon.GetRequiredFontPath`). Leere und unbekannte Schluessel loesen zu keiner Schrift auf; die Vorlagenschrift bleibt unangetastet. Die Auswahl bleibt auf die Clientschriften plus einzelne von isiLive selbst mitgelieferte Schriften begrenzt (seit 2026-11-30 Roboto in `media/fonts/`, SIL OFL 1.1); ein gemeinsamer Medienpool wurde am 2026-09-13 verworfen: mit geladenem Pool wuchs die Liste auf Dutzende Eintraege, und der Settings-Dropdown rendert jede Option als Button ohne Scrollen. `UICommon.ApplyLocaleFont` verzeichnet jeden besuchten FontString in einer schwach referenzierten Tabelle -- auch wenn keine Schrift gesetzt wird --, und `UICommon.RefreshTrackedFonts` wendet die aktuelle Entscheidung darauf erneut an. Ohne diesen Schritt bliebe ein Schriftwechsel wirkungslos, weil die Zuweisungen in der Erzeugung gepoolter Roster-Zeilen stehen.
 - Erforderliche Tests:
   - UICommon.GetPreferredFontPath lets the locale override win over the user font
   - UICommon.ApplyReadableFontForText keeps Cyrillic text readable under a Latin-only pick
   - UICommon.ResolveFontPathByKey returns nil for empty and unknown keys
-  - UICommon.GetFontChoices lists exactly the fonts the client ships
+  - UICommon.GetFontChoices lists the client fonts plus the bundled Roboto
   - UICommon.ApplyLocaleFont keeps the template font when no font is selected
   - UICommon.RefreshTrackedFonts re-applies a changed selection to existing FontStrings
   - UICommon.RefreshTrackedFonts keeps the Cyrillic veto for text-carrying strings
   - UICommon.RefreshTrackedFonts restores the template font when the selection is cleared
+  - UICommon.ResolveFontPathByKey maps roboto to the bundled font file
+  - UICommon.ApplyLocaleFont sets the Roboto path when roboto is selected
+  - UICommon.GetRequiredFontPath is nil where the locale has no font requirement
+  - the bundled Roboto file and its license are part of the addon
 
 ### RULE-RIO-DELTA-UEBERLEBT-GRUPPENAUSTRITT
 - Regelnummer: 117
@@ -2734,7 +2741,7 @@ Diese Datei ist die verbindliche Quelle fuer Usecase- und Runtime-Regeln, die im
 - Zusammenfassung: Ausserhalb von Combat-Lockdown setzt der Roster-Render `type1`, `type2`, `macrotext1` und `macrotext2` eines Rollen-Buttons nur, wenn noch nie geschrieben wurde oder eines der beiden Makros vom zuletzt tatsaechlich geschriebenen Wert abweicht; ein im Kampf veraltetes Makro wird dadurch beim naechsten Render ausserhalb des Kampfs neu geschrieben, und die Zielregeln des Rollen-Marker-Makros (Charaktername, `/cleartarget`-Schutz, kein Unit-Token) bleiben unveraendert. `Roster.BuildDisplayData` erzeugt Farb-Markup und Akzentfarbe je Klassenfarbe einmal und baut sie neu, sobald sich ein Farbkanal aendert; eine unbekannte Klasse behaelt das weisse Markup ohne Akzentstreifen. `Roster.BuildOrderedRoster` sortiert mit einem einzigen wiederverwendeten Comparator. `UICommon.ResolveFontPathByKey` liest die feste Schriftliste ohne Kopie. Die Namens-Normalisierung der Stats wird je aufgeloestem Name-Realm-Paar zwischengespeichert, begrenzt auf 200 Eintraege.
 - Erforderliche Tests:
   - Roster display builds the class color markup once per class color
-  - UICommon.GetFontChoices lists exactly the fonts the client ships
+  - UICommon.GetFontChoices lists the client fonts plus the bundled Roboto
   - Architecture secure button mutation surface is explicitly audited for combat and key safety
 
 ### RULE-ROSTER-RENDER-ERST-BEI-SICHTBARKEIT

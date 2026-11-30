@@ -492,7 +492,8 @@ local function CaptureFlatButtonBaseFont(label)
   if type(fontPath) ~= "string" or fontPath == "" or type(fontSize) ~= "number" then
     return nil
   end
-  local localeFontPath = type(UICommon.GetLocaleFontPath) == "function" and UICommon.GetLocaleFontPath() or nil
+  local requiredFontPath = UICommon.GetRequiredFontPath or UICommon.GetLocaleFontPath
+  local localeFontPath = type(requiredFontPath) == "function" and requiredFontPath() or nil
   if type(localeFontPath) == "string" and localeFontPath ~= "" then
     fontPath = localeFontPath
   end

@@ -600,8 +600,13 @@ statt Effekt oder SoundKit (Regel 266), `tools/check_sound_assets.lua` haelt
 Registry, `sounds/`, `.gitignore` und `docs/AUDIO_ASSETS.json` deckungsgleich.
 Die Schriftfamilien-Auswahl wurde aus `ui/isiLive_ui_common.lua` nach
 `ui/isiLive_ui_fonts.lua` extrahiert: dort liegen die Auswahlliste der
-Clientschriften und die Vorrangentscheidung Locale-Override vor
-Nutzerauswahl, waehrend Farben, Backdrops, Textsetzer, die schwach
+Clientschriften plus der mitgelieferten Roboto (`media/fonts/`), die
+Vorrangentscheidung Locale-Override vor Nutzerauswahl und
+`GetRequiredFontPath`: eine als `cyrillic = true` markierte Auswahl (Roboto,
+Arial Narrow) erfuellt die ruRU-Anforderung und das Kyrillisch-Veto selbst und
+wird deshalb nicht durch `CYRILLIC_FONT_PATH` ersetzt; Stellen, die beim
+Skalieren die Locale-Schrift erzwingen (Flat-Buttons, Timer-Texte,
+Roster-Hilfen), fragen diese Funktion, waehrend Farben, Backdrops, Textsetzer, die schwach
 referenzierte FontString-Verfolgung samt `RefreshTrackedFonts` und die
 Locale-Aufloesung im
 Common-Modul bleiben; die oeffentliche Oberflaeche bleibt `UICommon`, sodass

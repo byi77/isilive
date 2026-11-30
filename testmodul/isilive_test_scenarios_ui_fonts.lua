@@ -32,11 +32,119 @@ return function(test, ctx)
     return addon.UICommon, addon
   end
 
-  test("UICommon.GetFontChoices lists exactly the fonts the client ships", function()
+  test("UICommon.GetFontChoices lists the client fonts plus the bundled Roboto", function()
     local UICommon = LoadFonts()
     local choices = UICommon.GetFontChoices()
-    Assert.Equal(#choices, 5, "the list must carry the default entry plus four client fonts")
+    Assert.Equal(#choices, 6, "the list must carry the default entry, four client fonts and Roboto")
     Assert.Equal(choices[1].key, "", "the default entry must come first")
+  end)
+
+  test("UICommon.ResolveFontPathByKey maps roboto to the bundled font file", function()
+    local UICommon = LoadFonts()
+    Assert.Equal(
+      UICommon.ResolveFontPathByKey("roboto"),
+      "Interface\\AddOns\\isiLive\\media\\fonts\\Roboto-Regular.ttf",
+      "roboto must resolve to the font shipped in media/fonts"
+    )
+  end)
+
+  test("the bundled Roboto file and its license are part of the addon", function()
+    local function Exists(path)
+      local handle = io.open(path, "rb")
+      if handle then
+        handle:close()
+        return true
+      end
+      return false
+    end
+    Assert.True(Exists("media/fonts/Roboto-Regular.ttf"), "the Roboto font file must ship with the addon")
+    Assert.True(Exists("media/fonts/OFL.txt"), "the SIL OFL license must ship next to the font")
+  end)
+
+  test("UICommon.ApplyLocaleFont sets the Roboto path when roboto is selected", function()
+    WithGlobals({
+      IsiLiveDB = { locale = "enUS", uiFontFamily = "roboto" },
+      GetLocale = function()
+        return "enUS"
+      end,
+    }, function()
+      local addon = LoadAddonModules({ "isiLive_ui_common.lua", "isiLive_ui_fonts.lua" })
+      local fontString = MakeFontStringStub()
+      Assert.True(addon.UICommon.ApplyLocaleFont(fontString), "the Roboto selection must be applied")
+      Assert.Equal(
+        fontString._fontPath,
+        addon.UICommon.ResolveFontPathByKey("roboto"),
+        "the FontString must carry the Roboto path"
+      )
+    end)
+  end)
+
+  test("UICommon.GetPreferredFontPath keeps a Cyrillic-capable pick under ruRU", function()
+    -- Roboto renders Cyrillic, so the ruRU requirement is met by the pick
+    -- itself and the locale font must not replace it.
+    WithGlobals({
+      IsiLiveDB = { locale = "ruRU", uiFontFamily = "roboto" },
+      GetLocale = function()
+        return "ruRU"
+      end,
+    }, function()
+      local addon = LoadAddonModules({ "isiLive_ui_common.lua", "isiLive_ui_fonts.lua" })
+      local robotoPath = addon.UICommon.ResolveFontPathByKey("roboto")
+      Assert.Equal(addon.UICommon.GetPreferredFontPath(), robotoPath, "ruRU must keep the Roboto pick")
+      Assert.Equal(
+        addon.UICommon.GetRequiredFontPath(),
+        robotoPath,
+        "resize call sites that force the locale font must get Roboto too"
+      )
+    end)
+  end)
+
+  test("UICommon.GetRequiredFontPath is nil where the locale has no font requirement", function()
+    WithGlobals({
+      IsiLiveDB = { locale = "enUS", uiFontFamily = "roboto" },
+      GetLocale = function()
+        return "enUS"
+      end,
+    }, function()
+      local addon = LoadAddonModules({ "isiLive_ui_common.lua", "isiLive_ui_fonts.lua" })
+      Assert.Nil(addon.UICommon.GetRequiredFontPath(), "enUS must not force any font on resize call sites")
+    end)
+  end)
+
+  test("UICommon.ApplyReadableFontForText keeps Roboto for Cyrillic text", function()
+    WithGlobals({
+      IsiLiveDB = { locale = "enUS", uiFontFamily = "roboto" },
+      GetLocale = function()
+        return "enUS"
+      end,
+    }, function()
+      local addon = LoadAddonModules({ "isiLive_ui_common.lua", "isiLive_ui_fonts.lua" })
+      local fontString = MakeFontStringStub()
+      addon.UICommon.ApplyReadableFontForText(fontString, "Юрий")
+      Assert.Equal(
+        fontString._fontPath,
+        addon.UICommon.ResolveFontPathByKey("roboto"),
+        "a Cyrillic name must stay in Roboto instead of switching to the locale font"
+      )
+    end)
+  end)
+
+  test("UICommon.ApplyReadableFontForText still vetoes the template font for Cyrillic text", function()
+    WithGlobals({
+      IsiLiveDB = { locale = "enUS", uiFontFamily = "" },
+      GetLocale = function()
+        return "enUS"
+      end,
+    }, function()
+      local addon = LoadAddonModules({ "isiLive_ui_common.lua", "isiLive_ui_fonts.lua" })
+      local fontString = MakeFontStringStub()
+      addon.UICommon.ApplyReadableFontForText(fontString, "Юрий")
+      Assert.Equal(
+        fontString._fontPath,
+        addon.UICommon.CYRILLIC_FONT_PATH,
+        "the default selection must keep the Cyrillic veto unchanged"
+      )
+    end)
   end)
 
   test("UICommon.ResolveFontPathByKey maps a built-in key to its client font path", function()

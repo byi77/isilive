@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New: Roboto is a selectable font in Settings > Display > Font (not the default). It has digits of even width, so numbers line up, and covers all five isiLive languages. isiLive ships it as `media/fonts/Roboto-Regular.ttf` (SIL Open Font License 1.1, `media/fonts/OFL.txt`, +159 KB).
+- Change (rule 62): a font that can render Cyrillic (Roboto, Arial Narrow) now stays in place in Russian and for Russian player names. Before, isiLive always switched those texts to Arial Narrow. The other fonts and the default behave as before. With Roboto in Russian, two button labels are wider than the 120 px button and are shortened automatically: "Проверка готовности" and "Поделиться ключами".
+
 ## 2026-11-25 - Version 0.9.557 (patch)
 
 - Fix (patch safety): the specialization, the inspected specialization, weapon oil and party chat messages are read and sent through Blizzard's current `C_SpecializationInfo`, `C_PaperDollInfo` and `C_ChatInfo` functions. In 12.1.5 the old global names only exist as compatibility shims that load while the `loadDeprecationFallbacks` CVar is on and are announced for removal with the next expansion; without them the kick tracker, stats box, key sync, LFG group bonus, defensive estimate and consumable check would have stopped silently. `/isilive selftest` lists the new functions.

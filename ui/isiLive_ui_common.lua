@@ -509,7 +509,11 @@ end
 function UICommon.ApplyReadableFontForText(fontString, text, localeTag)
   local baseline = CaptureReadableFontBaseline(fontString)
   if UICommon.TextNeedsCyrillicFont(text) then
-    return ApplyFontPath(fontString, UICommon.CYRILLIC_FONT_PATH)
+    -- A Cyrillic-capable user pick (ui/isiLive_ui_fonts.lua) renders the text
+    -- itself; only a Latin-only pick or the template font is vetoed.
+    local capable = type(UICommon.GetCyrillicCapableUserFontPath) == "function"
+      and UICommon.GetCyrillicCapableUserFontPath()
+    return ApplyFontPath(fontString, capable or UICommon.CYRILLIC_FONT_PATH)
   end
 
   if UICommon.ApplyLocaleFont(fontString, localeTag) then
