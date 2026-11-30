@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Change (ruRU): the ready check and share keys buttons read "Готовность" and "Ключи группе", so they fit the 120 px button in every font instead of being shortened automatically under Roboto.
+
 ## 2026-11-30 - Version 0.9.558 (patch)
 
 - New: Roboto is a selectable font in Settings > Display > Font (not the default). It has digits of even width, so numbers line up, and covers all five isiLive languages. isiLive ships it as `media/fonts/Roboto-Regular.ttf` (SIL Open Font License 1.1, `media/fonts/OFL.txt`, +159 KB).
