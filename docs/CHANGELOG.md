@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-11-30 - Version 0.9.558 (patch)
 
 - New: Roboto is a selectable font in Settings > Display > Font (not the default). It has digits of even width, so numbers line up, and covers all five isiLive languages. isiLive ships it as `media/fonts/Roboto-Regular.ttf` (SIL Open Font License 1.1, `media/fonts/OFL.txt`, +159 KB).
 - Change (rule 62): a font that can render Cyrillic (Roboto, Arial Narrow) now stays in place in Russian and for Russian player names. Before, isiLive always switched those texts to Arial Narrow. The other fonts and the default behave as before. With Roboto in Russian, two button labels are wider than the 120 px button and are shortened automatically: "Проверка готовности" and "Поделиться ключами".

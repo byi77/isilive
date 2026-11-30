@@ -3,7 +3,11 @@
 Full changelog in the repository:
 https://github.com/byi77/isilive/blob/main/docs/CHANGELOG.md
 
-Current version: `0.9.557`.
+Current version: `0.9.558`.
+
+Version 0.9.558: Roboto is a new optional interface font (Settings >
+Display > Font) with digits of even width; it covers all five languages,
+and in Russian it stays in place instead of switching to Arial Narrow.
 
 Version 0.9.557: maintenance with no visible changes; isiLive moved off old
 game function names Blizzard keeps only until the next expansion (kick
@@ -372,7 +376,7 @@ markers, and a Bloodlust lockout follow-up.
 
 Version 0.9.440: the Bloodlust timer and all Bloodlust alerts work inside keys again.
 
-<!-- highlights-reviewed-for: 0.9.557 -->
+<!-- highlights-reviewed-for: 0.9.558 -->
 
 Highlights:
 - **Voice announcements in one voice.** English and German alerts share
