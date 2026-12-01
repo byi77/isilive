@@ -20,6 +20,18 @@ local function SwitchLanguage(sim, tag)
   sim.Wait(1)
 end
 
+-- The demo opens quietly (rule 271); the full preview (B1, the top button of
+-- the tablet) brings up the navigator and the cards this check reads.
+local function RunFullPreview(sim)
+  for _, child in ipairs({ sim.Env().isiLiveSimulationTablet:GetChildren() }) do
+    if child._isiLiveAction and child._isiLiveAction.kind == "primary" and child:IsVisible() then
+      child:GetScript("OnClick")(child, "LeftButton")
+      return
+    end
+  end
+  sim.Expect(false, "the tablet shows the full preview button")
+end
+
 local function CheckGerman(sim, label)
   sim.Step(label)
   sim.ExpectText("TVS %+14", "German abbreviation in the roster key column")
@@ -79,7 +91,9 @@ return {
   run = function(sim)
     sim.Login()
     sim.Slash("/il testall")
-    sim.Wait(2)
+    sim.Wait(1)
+    RunFullPreview(sim)
+    sim.Wait(1)
     if sim.Env().GetLocale() == "deDE" then
       CheckGerman(sim, "Demo on a deDE client, addon German")
       SwitchLanguage(sim, "enUS")

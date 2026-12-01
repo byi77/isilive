@@ -28,15 +28,24 @@ end
 -- `cyrillic = true` marks a font with full Cyrillic coverage. Such a pick
 -- meets the ruRU font requirement and the per-text veto, so it is kept
 -- instead of being replaced by CYRILLIC_FONT_PATH (see GetRequiredFontPath).
+--
+-- `label` is the typeface name shown in the settings dropdown and the demo
+-- status line. Names, not prose, so they stay identical in every language;
+-- the default entry takes SETTINGS_FONT_FAMILY_DEFAULT from the locale.
 UICommon.BUILTIN_FONT_CHOICES = {
   { key = "", path = "" },
-  { key = "friz", path = "Fonts\\FRIZQT__.TTF" },
-  { key = "arial", path = "Fonts\\ARIALN.TTF", cyrillic = true },
-  { key = "morpheus", path = "Fonts\\MORPHEUS.TTF" },
-  { key = "skurri", path = "Fonts\\SKURRI.TTF" },
+  { key = "friz", path = "Fonts\\FRIZQT__.TTF", label = "Friz Quadrata" }, -- i18n-ok
+  { key = "arial", path = "Fonts\\ARIALN.TTF", label = "Arial Narrow", cyrillic = true }, -- i18n-ok
+  { key = "morpheus", path = "Fonts\\MORPHEUS.TTF", label = "Morpheus" }, -- i18n-ok
+  { key = "skurri", path = "Fonts\\SKURRI.TTF", label = "Skurri" }, -- i18n-ok
   -- Tabular digits (columns of numbers line up) and full Latin-extended and
   -- Cyrillic coverage, so it serves all five isiLive languages.
-  { key = "roboto", path = "Interface\\AddOns\\isiLive\\media\\fonts\\Roboto-Regular.ttf", cyrillic = true },
+  {
+    key = "roboto",
+    path = "Interface\\AddOns\\isiLive\\media\\fonts\\Roboto-Regular.ttf",
+    label = "Roboto", -- i18n-ok
+    cyrillic = true,
+  },
 }
 
 -- The selection is deliberately short: the client fonts plus single fonts
@@ -83,13 +92,53 @@ function UICommon.ResolveFontPathByKey(key)
   return entry and entry.path or nil
 end
 
-local function GetUserFontChoice()
-  local db = rawget(_G, "IsiLiveDB")
-  if type(db) ~= "table" then
-    return nil
-  end
+-- Runtime-only font preview for the demo tablet (action F7). It masks the
+-- saved IsiLiveDB.uiFontFamily without writing it, so a /reload, F3 or a
+-- change in the settings dropdown returns to the saved font. nil = no preview;
+-- "" previews the template font.
+local fontPreviewKey = nil
 
-  return FindChoiceByKey(db.uiFontFamily)
+local function IsKnownChoiceKey(key)
+  if type(key) ~= "string" then
+    return false
+  end
+  for _, entry in ipairs(UICommon.BUILTIN_FONT_CHOICES) do
+    if entry.key == key then
+      return true
+    end
+  end
+  return false
+end
+
+--- Starts (key) or ends (nil) the font preview. Unknown keys are refused.
+function UICommon.SetFontPreviewKey(key)
+  if key == nil then
+    fontPreviewKey = nil
+    return true
+  end
+  if not IsKnownChoiceKey(key) then
+    return false
+  end
+  fontPreviewKey = key
+  return true
+end
+
+function UICommon.GetFontPreviewKey()
+  return fontPreviewKey
+end
+
+--- The key the interface shows right now: the preview, else the saved key.
+function UICommon.GetActiveFontKey()
+  if fontPreviewKey ~= nil then
+    return fontPreviewKey
+  end
+  local db = rawget(_G, "IsiLiveDB")
+  local saved = type(db) == "table" and db.uiFontFamily or nil
+  return IsKnownChoiceKey(saved) and saved or ""
+end
+
+local function GetUserFontChoice()
+  return FindChoiceByKey(UICommon.GetActiveFontKey())
 end
 
 function UICommon.GetUserFontPath()

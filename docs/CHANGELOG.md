@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Change (demo, rule 271): the demo opens quietly. `/isilive testall` and Ctrl+Alt+F9 show the window with the dummy group, the M+ timer and the simulator; death alerts, Power Infusion, the ready-check sound, the lead-transfer notice, cards, portal navigator, stats box, ready-check marks, Share Keys cooldown, reset button and resize grip no longer start on their own. "Run full preview" still shows everything at once.
+- Change (demo): the simulator is sorted into six tabs in the order of a real evening (Group, Before key, In key, Key end, Alerts, Interface), each with a one-line description, and is a little wider. Buttons show their title only; code and status are in the tooltip, the coloured edge stays. The blocked placeholder "Incoming group invite" and the separate clear buttons (ready check, Share Keys cooldown, key end banner) are gone: those previews end with a second click. "Reset simulation" is now "Reset everything".
+- Change (demo): until the first click the simulator's status line says how to use it; the Dock button is wider, and "Dock" and "LFG markers" are translated in French, Russian and Turkish. The title stays on one line (the Russian title is now "Демо-симулятор").
+- Fix (demo): the simulator relabels its tabs and buttons when the language changes while it is open; before, it kept the old language until it was closed.
+- Tools: new wowsim scenario `demo_tablet_tour` checks the quiet start and walks every tablet section, one viewer step each.
+- New (demo, rule 271): a seventh simulator tab "Language" with one button per language (English, Deutsch, Français, Русский, Türkçe) and per font (game font, Friz Quadrata, Arial Narrow, Morpheus, Skurri, Roboto). The current choice is marked blue. The language goes through the real language switch; your saved language comes back when the demo ends, with "Reset everything" or after a reload, and an unset language stays unset. Fonts are a preview only and never written; a real pick in the settings ends it.
 - Change (ruRU): the ready check and share keys buttons read "Готовность" and "Ключи группе", so they fit the 120 px button in every font instead of being shortened automatically under Roboto.
 
 ## 2026-11-30 - Version 0.9.558 (patch)

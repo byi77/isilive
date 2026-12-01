@@ -17,6 +17,14 @@ local FixtureWithTablet = {
     local files = Fixture.moduleFiles()
     table.insert(files, 1, "isiLive_simulation_tablet.lua")
     table.insert(files, 1, "isiLive_db_schema.lua")
+    -- The font choices (tablet action F7) sit on UICommon, so they load
+    -- right after the common module like in the TOC.
+    for index, file in ipairs(files) do
+      if file == "isiLive_ui_common.lua" then
+        table.insert(files, index + 1, "isiLive_ui_fonts.lua")
+        break
+      end
+    end
     return files
   end,
 }
@@ -188,7 +196,9 @@ return function(test, ctx)
       Assert.False(IsShown(button), "no key, no lead, inside an instance: hidden before the demo")
 
       Slash(session, "testall")
-      Assert.True(IsShown(button), "the demo shows the reset button without any group or instance state")
+      Assert.False(IsShown(button), "the demo starts quietly: no reset button before its tablet action")
+      TabletActions(session).C12.run()
+      Assert.True(IsShown(button), "C12 shows the reset button without any group or instance state")
       Assert.True(db.instanceResetButtonEnabled == true, "the demo enables the default-off setting")
       local row = CollectToolbarRow(session, button)
       Assert.Equal(#row, 6, "the demo button joins the M+ toolbar row as its sixth button")
@@ -226,7 +236,8 @@ return function(test, ctx)
       local db = session.globals.IsiLiveDB
       local button = FindResetButton(session)
       Slash(session, "testall")
-      Assert.True(IsShown(button), "M layout: the demo shows the button")
+      TabletActions(session).C12.run()
+      Assert.True(IsShown(button), "M layout: C12 shows the button")
       local point, x, y = LastAnchor(button)
       Assert.Equal(point, "TOPRIGHT", "M anchors the leader column at the top right")
       Assert.Equal(x, -145, "the demo button shares the leader column")
@@ -250,7 +261,7 @@ return function(test, ctx)
       local tablet = Assert.NotNil(session.runtime.simulationTabletController, "/isilive sim opens the tablet")
       local actions = TabletActions(session)
       local toggle = Assert.NotNil(actions.C12, "the tablet must offer C12")
-      Assert.Equal(toggle.category, "mplus", "C12 sits on the M+ tab")
+      Assert.Equal(toggle.category, "keyend", "C12 sits on the key end tab")
 
       toggle.run()
       Assert.True(IsShown(button), "C12 shows the demo reset button")
@@ -286,7 +297,9 @@ return function(test, ctx)
       Assert.False(IsShown(grip), "the default lock hides the grip")
 
       Slash(session, "testall")
-      Assert.True(IsShown(grip), "the demo shows the grip")
+      Assert.False(IsShown(grip), "the demo starts quietly: no grip before its tablet action")
+      TabletActions(session).F4.run()
+      Assert.True(IsShown(grip), "F4 shows the grip during the demo")
       Assert.True(mainUI.GetDragLocked(), "the window stays locked during the demo")
       Assert.Nil(db.lockMainFramePosition, "the demo never writes the lock setting")
 
@@ -299,7 +312,7 @@ return function(test, ctx)
       Slash(session, "sim")
       local actions = TabletActions(session)
       local toggle = Assert.NotNil(actions.F4, "the tablet must offer F4")
-      Assert.Equal(toggle.category, "extras", "F4 sits on the extras tab")
+      Assert.Equal(toggle.category, "ui", "F4 sits on the interface tab")
       toggle.run()
       Assert.True(IsShown(grip), "F4 shows the grip")
       toggle.run()
@@ -344,6 +357,8 @@ return function(test, ctx)
       { instanceResetButtonEnabled = false, lockMainFramePosition = true },
       function(session, db)
         Slash(session, "testall")
+        TabletActions(session).C12.run()
+        TabletActions(session).F4.run()
         Assert.True(IsShown(FindResetButton(session)), "setup: the demo shows the reset button")
         Assert.True(IsShown(Grip(session)), "setup: the demo shows the grip")
         local persisted = Assert.NotNil(db.demoFeatureSnapshot, "the running demo persists the user's values")
@@ -366,5 +381,116 @@ return function(test, ctx)
       Assert.False(IsShown(FindResetButton(session)), "after the reload the reset button is hidden")
       Assert.False(session.addon.InstanceReset.IsDemoActive(), "the demo mark does not survive a reload")
     end)
+  end)
+
+  -- Section "lang": one button per language and per font, found by title.
+  local function LangAction(session, title)
+    for _, action in ipairs(session.runtime._simulationTabletActions or {}) do
+      if action.category == "lang" and action.title == title then
+        return action
+      end
+    end
+    return nil
+  end
+
+  test("Simulation tablet font buttons preview each font without writing the saved font", function()
+    Stress.WithParty(ctx, FixtureWithTablet, function(session)
+      local db = session.globals.IsiLiveDB
+      local savedFont = db.uiFontFamily
+      local common = session.addon.UICommon
+      -- A label created before the tablet, like a pooled roster cell: only
+      -- RefreshTrackedFonts can reach it after a font change.
+      local label = session.globals.CreateFrame("Frame"):CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      label:SetText("Felix")
+      common.ApplyLocaleFont(label)
+
+      Slash(session, "sim")
+      Assert.Nil(TabletActions(session).F7, "the cycling font button gave way to one button per font")
+      local fontButtons = 0
+      for _, action in ipairs(session.runtime._simulationTabletActions) do
+        if action.category == "lang" and type(action.id) == "string" and action.id:sub(1, 1) == "S" then
+          fontButtons = fontButtons + 1
+        end
+      end
+      Assert.Equal(fontButtons, #common.BUILTIN_FONT_CHOICES, "every font choice has its own button")
+
+      local roboto = Assert.NotNil(LangAction(session, "Roboto"), "the tablet offers a Roboto button")
+      Assert.False(roboto.isActive(), "Roboto is not the current font yet")
+      local status = roboto.run()
+      Assert.Equal(common.GetActiveFontKey(), "roboto", "the button previews Roboto")
+      Assert.True(roboto.isActive(), "the Roboto button is marked as the current choice")
+      Assert.False(LangAction(session, "Skurri").isActive(), "only one font is marked")
+      Assert.Equal(
+        (label:GetFont()),
+        common.ResolveFontPathByKey("roboto"),
+        "an existing label carries the previewed font"
+      )
+      Assert.Equal(db.uiFontFamily, savedFont, "the preview never writes the saved font")
+      Assert.True(tostring(status):find("Roboto", 1, true) ~= nil, "the status line names the font")
+
+      TabletActions(session).F3.run()
+      session.Advance(1)
+      Assert.Nil(common.GetFontPreviewKey(), "the reset ends the font preview")
+      Assert.Equal((label:GetFont()), "Fonts\\FRIZQT__.TTF", "the reset returns the label to the template font")
+    end, PrepareWorld({}))
+  end)
+
+  test("A real font pick in the settings ends the demo font preview", function()
+    Stress.WithParty(ctx, FixtureWithTablet, function(session)
+      local common = session.addon.UICommon
+      Slash(session, "sim")
+      LangAction(session, "Friz Quadrata").run()
+      Assert.Equal(common.GetFontPreviewKey(), "friz", "the font button starts the preview")
+      local db = session.globals.IsiLiveDB
+      db.uiFontFamily = "skurri"
+      -- The callback the settings dropdown fires after it wrote the key.
+      local options = session.addon._FactoryInternal.BuildSettingsPanelOptions(session.runtime)
+      local onChange = Assert.NotNil(options.onUiFontFamilyChange, "the settings wiring exposes the font callback")
+      onChange("skurri")
+      Assert.Nil(common.GetFontPreviewKey(), "a real pick ends the preview")
+      Assert.Equal(common.GetActiveFontKey(), "skurri", "the saved pick applies again")
+    end, PrepareWorld({}))
+  end)
+
+  test(
+    "Simulation tablet language buttons switch the interface and the demo end restores the saved language",
+    function()
+      Stress.WithParty(ctx, FixtureWithTablet, function(session)
+        local db = session.globals.IsiLiveDB
+        db.locale = "deDE"
+        session.runtime.SetLanguage("deDE")
+        Slash(session, "testall")
+        local russian =
+          Assert.NotNil(LangAction(session, "Русский"), "the tablet offers every language by its own name")
+        Assert.True(LangAction(session, "Deutsch").isActive(), "the saved language is marked as current")
+
+        local status = russian.run()
+        Assert.Equal(session.runtime.GetActiveLocaleTag(), "ruRU", "the button switches the whole interface")
+        Assert.True(russian.isActive(), "the Russian button is marked as current")
+        Assert.False(LangAction(session, "Deutsch").isActive(), "only one language is marked")
+        Assert.True(tostring(status):find("Русский", 1, true) ~= nil, "the status line names the language")
+        local snapshot = Assert.NotNil(db.demoFeatureSnapshot, "the demo keeps the saved values for a reload")
+        Assert.Equal(snapshot.values.locale, "deDE", "the saved language is part of the demo snapshot")
+
+        session.runtime.ExitTestMode()
+        session.Advance(1)
+        Assert.Equal(db.locale, "deDE", "the demo end restores the saved language")
+        Assert.Equal(session.runtime.GetActiveLocaleTag(), "deDE", "the interface is German again")
+      end, PrepareWorld({}))
+    end
+  )
+
+  test("A demo language choice leaves an unset language unset", function()
+    Stress.WithParty(ctx, FixtureWithTablet, function(session)
+      local db = session.globals.IsiLiveDB
+      db.locale = nil
+      Slash(session, "sim")
+      LangAction(session, "Français").run()
+      Assert.Equal(session.runtime.GetActiveLocaleTag(), "frFR", "the button switches the interface")
+      TabletActions(session).F3.run()
+      session.Advance(1)
+      Assert.Nil(db.locale, "the reset leaves the language unset, the client decides again")
+      Assert.True(session.runtime.GetActiveLocaleTag() ~= "frFR", "the preview language is gone")
+    end, PrepareWorld({}))
   end)
 end

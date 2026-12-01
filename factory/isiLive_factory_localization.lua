@@ -47,6 +47,18 @@ local function RefreshLoadoutCard()
   end
 end
 
+-- The demo tablet holds finished tab, description and button texts; it only
+-- exists after the first open, and a hidden one relabels on its next Show.
+local function RefreshSimulationTablet(ctx)
+  local tablet = ctx.simulationTabletController
+  if type(tablet) ~= "table" or type(tablet.Refresh) ~= "function" then
+    return
+  end
+  if type(tablet.IsShown) == "function" and tablet.IsShown() then
+    tablet.Refresh()
+  end
+end
+
 local function InitializeFactoryLocalizationControllers(ctx, modules)
   ctx.ApplyLocalizationToUI = function()
     if modules.ui and type(modules.ui.EnsurePanelUI) == "function" then
@@ -117,6 +129,7 @@ local function InitializeFactoryLocalizationControllers(ctx, modules)
     RefreshPortalNavigator(ctx, modules)
     RefreshCenterNotices(ctx)
     RefreshLoadoutCard()
+    RefreshSimulationTablet(ctx)
     if ctx.settingsPanel and type(ctx.settingsPanel.Refresh) == "function" then
       ctx.settingsPanel.Refresh()
     end

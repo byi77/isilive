@@ -1,6 +1,7 @@
 -- Demo preview of the instance reset button (rule 235) and the resize grip
--- (rule 234): `/il testall` shows both without a key, a group or an unlocked
--- window. The layout checks assert that neither overlaps another button of the
+-- (rule 234): the demo opens quietly (rule 271), then the tablet actions C12
+-- (key end tab) and F4 (interface tab) show both without a key, a group or an
+-- unlocked window. The layout checks assert that neither overlaps another button of the
 -- main window in M+ and M; a demo click never reaches ResetInstances() or the
 -- chat, and the demo end hides both again and restores the reset setting.
 local function FindResetButton(frame)
@@ -16,6 +17,29 @@ local function FindResetButton(frame)
     end
   end
   return nil
+end
+
+-- Clicks a tablet action: first its section tab, then its button.
+local function ClickTabletAction(sim, category, id)
+  local tablet = sim.Env().isiLiveSimulationTablet
+  for _, child in ipairs({ tablet:GetChildren() }) do
+    if child._isiLiveCategory == category and child:IsVisible() then
+      child:GetScript("OnClick")(child, "LeftButton")
+      break
+    end
+  end
+  for _, child in ipairs({ tablet:GetChildren() }) do
+    if child._isiLiveAction and child._isiLiveAction.id == id and child:IsVisible() then
+      child:GetScript("OnClick")(child, "LeftButton")
+      return
+    end
+  end
+  sim.Expect(false, "the tablet shows a button for " .. id)
+end
+
+local function ShowDemoButtonAndGrip(sim)
+  ClickTabletAction(sim, "keyend", "C12")
+  ClickTabletAction(sim, "ui", "F4")
 end
 
 -- The resize grip is the only main-window child with a double-click script.
@@ -109,6 +133,9 @@ return {
     local env, mainFrame, button, grip = Prepare("M+")
     sim.Slash("/il testall")
     sim.Wait(1)
+    sim.Expect(not button:IsVisible(), "M+: the demo starts quietly without the reset button")
+    sim.Expect(not grip:IsVisible(), "M+: the demo starts quietly without the grip")
+    ShowDemoButtonAndGrip(sim)
     sim.Step("Demo in M+")
     sim.Expect(({ button:GetPoint() })[1] == "BOTTOMLEFT", "M+: the reset button sits in the toolbar row")
     ExpectDemo("M+", mainFrame, button, grip)
@@ -124,6 +151,7 @@ return {
     env, mainFrame, button, grip = Prepare("M")
     sim.Slash("/il testall")
     sim.Wait(1)
+    ShowDemoButtonAndGrip(sim)
     sim.Step("Demo in M")
     -- Rule 249 locks the window to M+: a saved M default opens as M+, so the
     -- button stays in the toolbar row.

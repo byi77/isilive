@@ -71,7 +71,7 @@ function TestMode.CreateController(opts)
   local deps = BuildDeps(opts)
   local controller = {}
 
-  local function ApplyDummyPreviewState(statePatch, shouldAnnounceLeader, shouldPrintChat, previewVariant)
+  local function ApplyDummyPreviewState(statePatch, shouldPrintChat, previewVariant)
     local L = deps.getL()
     if type(statePatch) == "table" then
       deps.setState(statePatch)
@@ -89,9 +89,6 @@ function TestMode.CreateController(opts)
     ApplyDummyRioDeltaPreview(dummyRoster)
     deps.enableRioDeltaDisplay()
     deps.setDemoTimerData()
-    if shouldAnnounceLeader then
-      deps.showCenterNotice(L.LEAD_TRANSFERRED_CENTER, 20)
-    end
     deps.setDemoFeatureData()
     deps.updateUI()
     deps.updateLeaderButtons()
@@ -117,10 +114,12 @@ function TestMode.CreateController(opts)
     if RejectInCombat() then
       return false
     end
+    -- The demo opens quietly: no lead-transfer notice, no alert, no card.
+    -- Every notice waits for its tablet action (A8 shows this one).
     ApplyDummyPreviewState({
       isTestMode = true,
       isTestAllMode = true,
-    }, true, true, "full")
+    }, true, "full")
     return true
   end
 
@@ -130,7 +129,7 @@ function TestMode.CreateController(opts)
       return false
     end
 
-    ApplyDummyPreviewState(nil, false, false, state.isTestAllMode and "full" or "standard")
+    ApplyDummyPreviewState(nil, false, state.isTestAllMode and "full" or "standard")
     return true
   end
 

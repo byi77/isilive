@@ -12,8 +12,15 @@ local function MakeFontStringStub()
   function fs:SetJustifyH() end
   function fs:SetWidth() end
   function fs:SetTextColor() end
-  function fs:Show() end
-  function fs:Hide() end
+  function fs:Show()
+    self._hidden = false
+  end
+  function fs:Hide()
+    self._hidden = true
+  end
+  function fs:IsShown()
+    return self._hidden ~= true
+  end
   return fs
 end
 
@@ -533,21 +540,30 @@ return function(test, ctx)
         getL = function()
           return {
             SIM_CATEGORY_GROUP = "Group",
-            SIM_CATEGORY_MPLUS = "M+",
+            SIM_CATEGORY_GROUP_DESC = "Invites and cards.",
+            SIM_CATEGORY_INKEY = "In key",
+            SIM_CATEGORY_INKEY_DESC = "Timer and forces.",
           }
         end,
       })
       controller.SetActions({
+        { id = "C1", category = "inkey", status = "green", title = "Timer" },
         { id = "A1", category = "group", status = "green", title = "Invite" },
-        { id = "C1", category = "mplus", status = "green", title = "Timer" },
       })
     end)
 
-    Assert.Equal(controller.activeCategory, "mplus", "M+ must be the initial category when available")
-    Assert.Equal(controller.buttons[1].label:GetText(), "Timer", "initial category must render only M+ actions")
-    controller.tabButtons[1]._scripts.OnClick(controller.tabButtons[1])
-    Assert.Equal(controller.activeCategory, "group", "group tab must switch the visible category")
-    Assert.Equal(controller.buttons[1].label:GetText(), "Invite", "group tab must render group actions")
+    -- Tabs follow the fixed section order, not the order of the actions.
+    Assert.Equal(controller.activeCategory, "group", "the group section is the initial tab")
+    Assert.Equal(controller.tabButtons[1].label:GetText(), "Group", "the first tab is the group section")
+    Assert.Equal(controller.tabButtons[2].label:GetText(), "In key", "the in-key section follows")
+    Assert.Equal(controller.buttons[1].label:GetText(), "Invite", "the initial tab renders only its own actions")
+    Assert.Equal(controller.sectionDescription:GetText(), "Invites and cards.", "the tab explains its section")
+    Assert.False(controller.buttons[1].codeLabel:IsShown(), "the action code stays off the button")
+    Assert.False(controller.buttons[1].statusLabel:IsShown(), "the status badge stays off the button")
+    controller.tabButtons[2]._scripts.OnClick(controller.tabButtons[2])
+    Assert.Equal(controller.activeCategory, "inkey", "the second tab switches the visible section")
+    Assert.Equal(controller.buttons[1].label:GetText(), "Timer", "the in-key tab renders its actions")
+    Assert.Equal(controller.sectionDescription:GetText(), "Timer and forces.", "the description follows the tab")
   end)
 
   test("Simulation tablet drag detaches and Dock restores the responsive anchor", function()

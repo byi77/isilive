@@ -316,7 +316,7 @@ Click the **tank icon** in a roster row to put a **blue square** on that player.
 Only enabled when you are the leader:
 - **Ready Check**
 - **Countdown 10s / Countdown 0s** (pull timers)
-- **Reset Dungeons** (optional, off by default: Settings → Display → `M+: Reset button after a key`) — after a completed or abandoned key in a dungeon of the current season, the leader gets this button once outside the dungeon, for up to one hour. It resets all instances; it disappears as soon as the game confirms the reset (a failed reset, e.g. someone still inside, keeps it for a retry). In the **M** layout it sits below Mark-T/H, in **M+** it joins the toolbar row as a sixth (shorter) button; **H** and **V** do not show it. It is gone after a reload. Optionally isiLive names the reset dungeon in party chat (Chat Announcements → `Chat: Announce instance reset`, off by default). The full preview (`/isilive testall`) and the demo simulator (action C12, M+ tab) show the button without a key or group; a click there only prints a local notice and never resets anything.
+- **Reset Dungeons** (optional, off by default: Settings → Display → `M+: Reset button after a key`) — after a completed or abandoned key in a dungeon of the current season, the leader gets this button once outside the dungeon, for up to one hour. It resets all instances; it disappears as soon as the game confirms the reset (a failed reset, e.g. someone still inside, keeps it for a retry). In the **M** layout it sits below Mark-T/H, in **M+** it joins the toolbar row as a sixth (shorter) button; **H** and **V** do not show it. It is gone after a reload. Optionally isiLive names the reset dungeon in party chat (Chat Announcements → `Chat: Announce instance reset`, off by default). The full preview (`/isilive testall`) and the demo simulator (Key end tab) show the button without a key or group; a click there only prints a local notice and never resets anything.
 
 ### Share Keys
 
@@ -423,12 +423,20 @@ Cards slide in from just above and fade out; the main window, the settings windo
 | Key | Action |
 |---|---|
 | `Ctrl + F9` | Toggle the main window |
-| `Ctrl + Alt + F9` | Toggle demo mode with full preview surfaces (for testing without a group) |
+| `Ctrl + Alt + F9` | Toggle demo mode (for testing without a group) |
 
-Demo mode previews the current surfaces together: roster rows, ghost rows, M+
-timer / cooldown / forces data, ready-check hold colors, Share Keys cooldown,
-Portal Navigator, center notices, stats box, nameplate / tooltip forces, LFG
-bonus plus signs, death alert, ready-check sound, and sound preview.
+Demo mode opens quietly: the window with a dummy group (including a ghost row),
+the M+ timer and the demo simulator next to it. Nothing pops up and nothing
+plays on its own. The simulator sorts every preview into six tabs in the order
+of a real evening -- **Group**, **Before key**, **In key**, **Key end**,
+**Alerts** and **Interface** -- plus a **Language** tab with one button per
+language and per font (the current choice is marked blue; your saved language
+and font come back when the demo ends). Every tab has a one-line description; hover a
+button for what it does and its code. **Run full preview** at the top shows
+everything at once, **Reset everything** at the bottom clears all previews.
+Switches (ready check, Share Keys cooldown, key end banner, reset button,
+resize grip, run focus, defensives) end with a second click. Nothing is sent to
+chat or the group, and your saved settings come back when the demo ends.
 
 ## Slash commands
 
@@ -547,7 +555,7 @@ closing the window always clears the search.
 - **Beta** — current beta notice plus GitHub issue and CurseForge comment links
 - **General** — language and default layout when opening isiLive
 - **ESC Menu** — ESC shortcut panel toggle, Hearthstone travel shortcut selection, and verified Dalaran Hearthstone travel button
-- **Display** — UI scale and background opacity with a live preview, the interface font (default, the client fonts, or the bundled Roboto with even-width digits that also covers Russian), a display-only defaults action, player stats box controls, minimap button, Portal Navigator, killtracker forces pace, time pace and time to kill, the optional instance reset button after a key, the optional missed-kick alert (only in a key, sound), the optional defensives column with its sync and estimate switches, Group Finder language flags and class-bonus hints
+- **Display** — UI scale and background opacity with a live preview, the interface font (default, the client fonts, or the bundled Roboto with even-width digits that also covers Russian; the demo simulator (Language tab) previews every font and language with one click, without saving it), a display-only defaults action, player stats box controls, minimap button, Portal Navigator, killtracker forces pace, time pace and time to kill, the optional instance reset button after a key, the optional missed-kick alert (only in a key, sound), the optional defensives column with its sync and estimate switches, Group Finder language flags and class-bonus hints
 - **Behavior** — addon sync, lock main frame position, fade in combat, auto-show/hide triggers (show on login, auto-open on M+ queue, auto-open on key end, auto-close on key start, auto-close on leaving the group), run focus during a key, raid behavior status
 - **Nameplates** — enable forces overlay, font size, position, percent toggle
 - **Sounds** — lead transfer, full group, ready-check complete, incoming summon, Battle Res, Battle Res Ready, Bloodlust, Bloodlust Ready, Power Infusion received, pet stuck voice alert, group invite voice alert, removed-from-group voice alert, and tank/healer death alert; lead transfer, full group, ready-check complete, Battle Res, Bloodlust, aggro and missed kick each have a “Voice instead of effect” option (on by default); these alerts use bundled sound assets, the selected sound channel, and one-second protection against immediate identical repeats

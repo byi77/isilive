@@ -48,6 +48,8 @@ local DEMO_FEATURE_DB_KEYS = {
   "powerInfusionTextEnabled",
   "timePaceEnabled",
   "instanceResetButtonEnabled",
+  -- The demo language choice (section "lang") runs through the real switch.
+  "locale",
 }
 
 -- Preview target: the player's own keystone, else the active season's first
@@ -150,8 +152,6 @@ local function ApplyDemoFeatureDbOverrides(ctx)
     return nil
   end
 
-  db.statsBoxEnabled = true
-  db.statsBoxBgAlpha = 0.35
   db.acceptedInviteNoticeEnabled = true
   db.groupJoinNoticeEnabled = true
   db.lfgFlagsEnabled = true
@@ -227,7 +227,71 @@ local function SetDemoResizeGripVisible(ctx, visible)
   return true
 end
 
+-- Font preview (tablet action F7): like the resize grip a session-only
+-- override in UICommon, so IsiLiveDB.uiFontFamily is never written and a
+-- reload, F3 or a real pick in the settings ends it.
+local function ApplyDemoFontPreview(ctx, key)
+  local common = ctx.addonTable and ctx.addonTable.UICommon
+  if type(common) ~= "table" or type(common.SetFontPreviewKey) ~= "function" then
+    return false
+  end
+  local hadPreview = type(common.GetFontPreviewKey) == "function" and common.GetFontPreviewKey() ~= nil
+  if key == nil and not hadPreview then
+    return false
+  end
+  if not common.SetFontPreviewKey(key) then
+    return false
+  end
+  -- Pooled rows keep their font until RefreshTrackedFonts walks them.
+  if type(common.RefreshTrackedFonts) == "function" then
+    common.RefreshTrackedFonts()
+  end
+  if ctx.rosterPanelController and type(ctx.rosterPanelController.RenderRoster) == "function" then
+    ctx.rosterPanelController.RenderRoster(type(ctx.GetRoster) == "function" and ctx.GetRoster() or {})
+  end
+  return true
+end
+
+-- Advances the preview to the next font and returns the status line text.
+-- Demo language (section "lang"): the real language switch, so every surface
+-- relabels exactly as with the settings buttons. The saved language sits in
+-- the demo snapshot first; the demo end, the reset and a reload bring it back.
+local function ApplyDemoLanguage(ctx, tag)
+  if type(ctx.SetLanguage) ~= "function" then
+    return false
+  end
+  EnsureDemoFeatureSnapshot(ctx)
+  ctx._demoLanguageChanged = true
+  ctx.SetLanguage(tag)
+  return true
+end
+
+-- Runs after the snapshot put the saved value back into IsiLiveDB.locale.
+-- An unset language stays unset: the switch writes the resolved tag, which is
+-- undone right after so the client language keeps deciding.
+local function RestoreDemoLanguage(ctx, db)
+  if ctx._demoLanguageChanged ~= true then
+    return
+  end
+  ctx._demoLanguageChanged = false
+  if type(ctx.SetLanguage) ~= "function" then
+    return
+  end
+  local saved = type(db) == "table" and db.locale or nil
+  ctx.SetLanguage(saved or ctx.locale)
+  if type(db) == "table" then
+    db.locale = saved
+  end
+end
+
 local function ApplyDemoStatsBox(ctx)
+  -- The box is a saved setting; the snapshot brings the user's choice back.
+  local db = EnsureDemoFeatureSnapshot(ctx)
+  if db then
+    db.statsBoxEnabled = true
+    db.statsBoxBgAlpha = 0.35
+  end
+
   local statsBox = ctx.addonTable and ctx.addonTable.StatsBox
   if type(statsBox) ~= "table" then
     return
@@ -299,9 +363,11 @@ local function ApplyDemoReadyCheckPreview(ctx)
   if type(ctx.RefreshReadyCheckUI) == "function" then
     ctx.RefreshReadyCheckUI()
   end
+  ctx._demoReadyCheckMode = "result"
 end
 
 local function ClearDemoReadyCheckPreview(ctx)
+  ctx._demoReadyCheckMode = nil
   if type(ctx.SetReadyCheckActive) == "function" then
     ctx.SetReadyCheckActive(false)
   end
@@ -316,13 +382,15 @@ local function ClearDemoReadyCheckPreview(ctx)
   end
 end
 
-local function ApplyDemoShareKeysCooldown(ctx)
+local function ApplyDemoShareKeysCooldown(ctx, seconds)
   if type(ctx.TriggerShareKeysCooldown) == "function" then
-    ctx.TriggerShareKeysCooldown(DEMO_FEATURE_SHARE_KEYS_COOLDOWN_SECONDS)
+    ctx.TriggerShareKeysCooldown(seconds or DEMO_FEATURE_SHARE_KEYS_COOLDOWN_SECONDS)
+    ctx._demoShareKeysCooldownActive = true
   end
 end
 
 local function ClearDemoShareKeysCooldown(ctx)
+  ctx._demoShareKeysCooldownActive = false
   if type(ctx.ClearShareKeysCooldown) == "function" then
     ctx.ClearShareKeysCooldown()
   end
@@ -341,6 +409,7 @@ local function ApplyReadyCheckActivePreview(ctx)
   if type(ctx.RefreshReadyCheckUI) == "function" then
     ctx.RefreshReadyCheckUI()
   end
+  ctx._demoReadyCheckMode = "active"
 end
 
 local function ApplyDemoAlertAndSoundPreview(ctx, _L)
@@ -390,6 +459,19 @@ local function ShowDemoPortalNavigator(ctx, L)
   end
 end
 
+-- Demo start (`/isilive testall`, demo toggle): the dummy group, the timer
+-- and the tablet only. Nothing pops up and nothing plays on its own; every
+-- preview waits for its tablet action, and B1 still applies them all at once.
+-- The setting overrides only arm the features (death alert, Power Infusion
+-- text, nameplate forces ...) so their tablet actions work right away.
+local function StartDemoFeaturePreview(ctx)
+  ctx._demoFeatureActive = true
+  ApplyDemoFeatureDbOverrides(ctx)
+  if type(ctx.ShowSimulationTablet) == "function" then
+    ctx.ShowSimulationTablet()
+  end
+end
+
 local function ApplyDemoFeatureData(ctx)
   ctx._demoFeatureActive = true
   ApplyDemoFeatureDbOverrides(ctx)
@@ -426,10 +508,11 @@ local function ApplyDemoFeatureData(ctx)
       cards.ShowInstanceEntry(ctx, "party")
     end
   end
-  if type(ctx.ShowSimulationTablet) == "function" then
-    ctx.ShowSimulationTablet()
-  end
 end
+
+--- B1 "full preview": every feature preview at once. B1 runs this from the
+--- open tablet; tests call it through here to exercise the same path.
+FactoryDemo.ApplyFullPreview = ApplyDemoFeatureData
 
 local function RestoreDemoStatsBox(ctx)
   local statsBox = ctx.addonTable and ctx.addonTable.StatsBox
@@ -534,10 +617,12 @@ local function ClearDemoFeatureData(ctx)
     db[DEMO_FEATURE_SNAPSHOT_DB_KEY] = nil
   end
   ctx._demoFeatureSnapshot = nil
+  RestoreDemoLanguage(ctx, db)
 
   RestoreDemoStatsBox(ctx)
   ClearDemoInstanceReset(ctx)
   SetDemoResizeGripVisible(ctx, false)
+  ApplyDemoFontPreview(ctx, nil)
   if ctx._demoRunFocusActive == true then
     SetDemoRunFocus(ctx, false)
   end
@@ -565,6 +650,7 @@ local function ResolveDemoTimeLimit(mapID)
 end
 
 local function ClearDemoKeyEndBanner(ctx)
+  ctx._demoKeyEndOutcome = nil
   local panel = ctx.rosterPanelController
   if panel and type(panel.ClearKillTrackRunEnd) == "function" then
     panel.ClearKillTrackRunEnd()
@@ -1080,8 +1166,9 @@ ClearDemoTimerData = function(ctx)
   RestoreDemoQueueTarget(ctx)
 end
 
--- One button per key end outcome on the M+ tab (rule 231). The banner loops, so
--- a fifth button ends it; the running-key and pre-key actions end it as well.
+-- One button per key end outcome (rule 231). The banner loops, so a second
+-- click on the shown outcome ends it; the running-key and pre-key actions and
+-- F3 end it as well.
 local DEMO_KEY_END_ACTIONS = {
   { id = "C7", outcome = "timed", titleKey = "KEY_END_TIMED", title = "Key timed" },
   { id = "C8", outcome = "late", titleKey = "KEY_END_LATE", title = "Key over time" },
@@ -1103,27 +1190,19 @@ local function AppendDemoKeyEndActions(ctx, actions)
       title = entry.title,
       description = "Shows the looping key end banner on the killtracker row (M+ layout).",
       run = function()
+        if ctx._demoKeyEndOutcome == entry.outcome then
+          ClearDemoKeyEndBanner(ctx)
+          return L().SIM_ACTION_CLEARED or "Preview ended."
+        end
         local panel = ctx.rosterPanelController
         if panel and type(panel.PlayKillTrackRunEnd) == "function" then
           panel.PlayKillTrackRunEnd(entry.outcome)
+          ctx._demoKeyEndOutcome = entry.outcome
         end
         return L().SIM_ACTION_KEY_END_DONE or "Banner shown."
       end,
     })
   end
-  table.insert(actions, {
-    id = "C11",
-    category = "mplus",
-    status = "green",
-    titleKey = "SIM_ACTION_KEY_END_CLEAR_TITLE",
-    descKey = "SIM_ACTION_KEY_END_CLEAR_DESC",
-    title = "End key banner",
-    description = "Ends the key end banner.",
-    run = function()
-      ClearDemoKeyEndBanner(ctx)
-      return L().SIM_ACTION_DONE or "Simulation applied."
-    end,
-  })
   return actions
 end
 
@@ -1226,6 +1305,59 @@ local function AppendDemoToggleActions(ctx, actions)
   return actions
 end
 
+-- Section "lang": one button per selectable language (L1..) and per font
+-- (S1..), built from the same lists as the settings, so a new language or font
+-- shows up here without a change. The current choice carries `isActive`.
+local function AppendDemoLanguageFontActions(ctx, actions)
+  local function L()
+    return ctx.GetL and ctx.GetL() or {}
+  end
+  local languages = ctx.addonTable and ctx.addonTable.Languages
+  for index, lang in ipairs(type(languages) == "table" and languages.SETTINGS_SUPPORTED or {}) do
+    table.insert(actions, {
+      id = "L" .. index,
+      category = "lang",
+      status = "green",
+      title = lang.buttonLabel or lang.tag,
+      descKey = "SIM_ACTION_LANGUAGE_DESC",
+      description = "Shows the whole interface in this language; your saved language comes back when the demo ends.",
+      isActive = function()
+        return type(ctx.GetActiveLocaleTag) == "function" and ctx.GetActiveLocaleTag() == lang.tag
+      end,
+      run = function()
+        ApplyDemoLanguage(ctx, lang.tag)
+        return string.format(L().SIM_ACTION_LANGUAGE_DONE or "Language: %s", lang.buttonLabel or lang.tag)
+      end,
+    })
+  end
+  local common = ctx.addonTable and ctx.addonTable.UICommon
+  local choices = type(common) == "table" and type(common.GetFontChoices) == "function" and common.GetFontChoices()
+    or {}
+  for index, choice in ipairs(choices) do
+    local isDefault = choice.key == ""
+    table.insert(actions, {
+      id = "S" .. index,
+      category = "lang",
+      -- The fonts start a row of their own below the languages.
+      groupStart = index == 1,
+      status = "green",
+      title = choice.label or "Default",
+      titleKey = isDefault and "SIM_ACTION_FONT_DEFAULT_TITLE" or nil,
+      descKey = "SIM_ACTION_FONT_DESC",
+      description = "Shows the whole interface in this font; your saved font stays.",
+      isActive = function()
+        return type(common.GetActiveFontKey) == "function" and common.GetActiveFontKey() == choice.key
+      end,
+      run = function()
+        ApplyDemoFontPreview(ctx, choice.key)
+        local label = choice.label or L().SIM_ACTION_FONT_DEFAULT_TITLE or "Game font"
+        return string.format(L().SIM_ACTION_FONT_DONE or "Font: %s", label)
+      end,
+    })
+  end
+  return actions
+end
+
 -- F5 / F6: card stack and motion previews (rule 242).
 local function AppendCardMotionActions(ctx, actions)
   local cards = Cards()
@@ -1249,15 +1381,6 @@ local function BuildSimulationTabletActions(ctx)
   end
 
   return {
-    {
-      id = "A0",
-      category = "group",
-      status = "red",
-      titleKey = "SIM_ACTION_A0_TITLE",
-      descKey = "SIM_ACTION_A0_DESC",
-      title = "Incoming group invite",
-      description = "Blocked: the pre-accept invite hint was intentionally removed by rule 73.",
-    },
     {
       id = "A1",
       category = "group",
@@ -1374,7 +1497,7 @@ local function BuildSimulationTabletActions(ctx)
       title = "Full feature preview",
       description = "Re-applies all demo feature data: stats, flags, nameplates, alerts, cooldowns and notices.",
       run = function()
-        ApplyDemoFeatureData(ctx)
+        FactoryDemo.ApplyFullPreview(ctx)
         return done("SIM_ACTION_B1_DONE")
       end,
     },
@@ -1387,6 +1510,10 @@ local function BuildSimulationTabletActions(ctx)
       title = "Ready-check active",
       description = "Simulates an active ready-check waiting state in the roster UI.",
       run = function()
+        if ctx._demoReadyCheckMode == "active" then
+          ClearDemoReadyCheckPreview(ctx)
+          return done("SIM_ACTION_CLEARED")
+        end
         ApplyReadyCheckActivePreview(ctx)
         return done("SIM_ACTION_B2_DONE")
       end,
@@ -1400,21 +1527,12 @@ local function BuildSimulationTabletActions(ctx)
       title = "Ready-check result hold",
       description = "Simulates held ready and declined markers after a ready-check finishes.",
       run = function()
+        if ctx._demoReadyCheckMode == "result" then
+          ClearDemoReadyCheckPreview(ctx)
+          return done("SIM_ACTION_CLEARED")
+        end
         ApplyDemoReadyCheckPreview(ctx)
         return done("SIM_ACTION_B3_DONE")
-      end,
-    },
-    {
-      id = "B4",
-      category = "group",
-      status = "green",
-      titleKey = "SIM_ACTION_B4_TITLE",
-      descKey = "SIM_ACTION_B4_DESC",
-      title = "Clear ready-check",
-      description = "Clears active and held ready-check markers.",
-      run = function()
-        ClearDemoReadyCheckPreview(ctx)
-        return done("SIM_ACTION_B4_DONE")
       end,
     },
     {
@@ -1512,23 +1630,12 @@ local function BuildSimulationTabletActions(ctx)
       title = "Share Keys cooldown",
       description = "Starts the local Share Keys cooldown preview.",
       run = function()
-        if type(ctx.TriggerShareKeysCooldown) == "function" then
-          ctx.TriggerShareKeysCooldown(SIMULATION_TABLET_SHARE_KEYS_COOLDOWN_SECONDS)
+        if ctx._demoShareKeysCooldownActive == true then
+          ClearDemoShareKeysCooldown(ctx)
+          return done("SIM_ACTION_CLEARED")
         end
+        ApplyDemoShareKeysCooldown(ctx, SIMULATION_TABLET_SHARE_KEYS_COOLDOWN_SECONDS)
         return done("SIM_ACTION_D1_DONE")
-      end,
-    },
-    {
-      id = "D2",
-      category = "group",
-      status = "green",
-      titleKey = "SIM_ACTION_D2_TITLE",
-      descKey = "SIM_ACTION_D2_DESC",
-      title = "Clear Share Keys cooldown",
-      description = "Clears the Share Keys cooldown preview.",
-      run = function()
-        ClearDemoShareKeysCooldown(ctx)
-        return done("SIM_ACTION_D2_DONE")
       end,
     },
     {
@@ -1703,6 +1810,55 @@ local function HandleSimulationTabletHidden(ctx)
   FactoryDemo.ClearSimulationTabletState(ctx)
 end
 
+-- Tablet sections in the order of a real evening: group, before the key, in
+-- the key, key end, alerts, interface. This list is the single place that
+-- decides where an action sits and in which order; an action missing here
+-- lands at the end of "ui" so nothing new can vanish from the tablet.
+local DEMO_TABLET_SECTIONS = {
+  { key = "group", ids = { "A1", "A3", "A2", "A8", "A6", "A7", "A4", "F2" } },
+  { key = "prekey", ids = { "C3", "C6", "B2", "B3", "D1", "C5" } },
+  { key = "inkey", ids = { "C1", "C2", "C4", "C14", "C13" } },
+  { key = "keyend", ids = { "C7", "C8", "C9", "C10", "C12" } },
+  { key = "alerts", ids = { "E1", "E2", "E3", "E6", "E4", "A5" } },
+  { key = "ui", ids = { "F1", "F5", "F6", "F4" } },
+  -- Built from the language and font lists, so its ids are not listed here.
+  { key = "lang", ids = {} },
+}
+FactoryDemo.TABLET_SECTIONS = DEMO_TABLET_SECTIONS
+
+local function ApplyTabletSections(actions)
+  local placement = {}
+  for sectionIndex, section in ipairs(DEMO_TABLET_SECTIONS) do
+    for position, id in ipairs(section.ids) do
+      placement[id] = { category = section.key, rank = sectionIndex * 100 + position }
+    end
+  end
+  local sectionIndexByKey = {}
+  for sectionIndex, section in ipairs(DEMO_TABLET_SECTIONS) do
+    sectionIndexByKey[section.key] = sectionIndex
+  end
+  local uiIndex = sectionIndexByKey.ui
+  for index, action in ipairs(actions) do
+    local place = placement[action.id]
+    if action.kind == "primary" or action.kind == "reset" then
+      action._rank = index
+    elseif place then
+      action.category = place.category
+      action._rank = place.rank
+    elseif sectionIndexByKey[action.category] then
+      -- Generated actions keep their own section, in build order.
+      action._rank = sectionIndexByKey[action.category] * 100 + 50 + index / 1000
+    else
+      action.category = "ui"
+      action._rank = uiIndex * 100 + 50 + index / 1000
+    end
+  end
+  table.sort(actions, function(a, b)
+    return a._rank < b._rank
+  end)
+  return actions
+end
+
 -- The tablet frame is only reachable through `/isilive sim` and the demo
 -- preview, so the controller (frame, buttons, action palette) is created on
 -- the first Show/Toggle instead of during addon initialization.
@@ -1720,11 +1876,16 @@ function FactoryDemo.InitializeSimulationTablet(ctx)
         getL = ctx.GetL,
         getActions = function()
           if type(ctx._simulationTabletActions) ~= "table" then
-            ctx._simulationTabletActions = TrackTabletActions(
-              ctx,
-              AppendCardMotionActions(
+            ctx._simulationTabletActions = ApplyTabletSections(
+              TrackTabletActions(
                 ctx,
-                AppendDemoToggleActions(ctx, AppendDemoKeyEndActions(ctx, BuildSimulationTabletActions(ctx)))
+                AppendDemoLanguageFontActions(
+                  ctx,
+                  AppendCardMotionActions(
+                    ctx,
+                    AppendDemoToggleActions(ctx, AppendDemoKeyEndActions(ctx, BuildSimulationTabletActions(ctx)))
+                  )
+                )
               )
             )
           end
@@ -1784,7 +1945,7 @@ function FactoryDemo.BuildTestModeControllerCallbacks(ctx, runtimeState)
       ClearDemoTimerData(ctx)
     end,
     setDemoFeatureData = function()
-      ApplyDemoFeatureData(ctx)
+      StartDemoFeaturePreview(ctx)
     end,
     clearDemoFeatureData = function()
       ClearDemoFeatureData(ctx)

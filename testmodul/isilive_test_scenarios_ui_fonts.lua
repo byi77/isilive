@@ -389,4 +389,32 @@ return function(test, ctx)
       Assert.Nil(addon.UICommon.GetUserFontPath(), "a missing saved-variables table must resolve to no font")
     end)
   end)
+
+  -- Font preview (demo tablet F7) -------------------------------------------
+
+  test("UICommon.SetFontPreviewKey masks the saved font without writing it", function()
+    local db = { locale = "enUS", uiFontFamily = "skurri" }
+    WithGlobals({
+      IsiLiveDB = db,
+      GetLocale = function()
+        return "enUS"
+      end,
+    }, function()
+      local addon = LoadAddonModules({ "isiLive_ui_common.lua", "isiLive_ui_fonts.lua" })
+      local UICommon = addon.UICommon
+      Assert.True(UICommon.SetFontPreviewKey("roboto"), "a known key starts the preview")
+      Assert.Equal(UICommon.GetActiveFontKey(), "roboto", "the preview is the active font")
+      Assert.Equal(UICommon.GetUserFontPath(), UICommon.ResolveFontPathByKey("roboto"), "the preview drives the path")
+      Assert.Equal(db.uiFontFamily, "skurri", "the saved font is never written")
+
+      Assert.True(UICommon.SetFontPreviewKey(""), "the default entry can be previewed")
+      Assert.Nil(UICommon.GetUserFontPath(), "previewing the default leaves the template font")
+
+      Assert.False(UICommon.SetFontPreviewKey("media:Gone"), "an unknown key is refused")
+      Assert.Equal(UICommon.GetFontPreviewKey(), "", "a refused key keeps the running preview")
+
+      Assert.True(UICommon.SetFontPreviewKey(nil), "nil ends the preview")
+      Assert.Equal(UICommon.GetActiveFontKey(), "skurri", "the saved font applies again")
+    end)
+  end)
 end

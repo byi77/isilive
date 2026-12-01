@@ -70,7 +70,7 @@ return {
     -- The main window stays closed: its title bar has an "M+" button too.
     env.isiLiveCenterNotice:Hide()
     env.isiLiveSimulationTablet:Show()
-    ClickTabletButton(sim, "^M%+$")
+    ClickTabletButton(sim, "^Before key$")
     ClickTabletButton(sim, "^Portal navigator$")
     sim.Wait(1)
     sim.Expect(env.isiLivePortalNavigatorNotice:IsShown(), "Portal navigator: notice is shown")

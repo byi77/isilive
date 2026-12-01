@@ -776,8 +776,8 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
           preKey = action
         end
       end
-      preKey = Assert.NotNil(preKey, "the M+ tab must offer the before-key-start action")
-      Assert.Equal(preKey.category, "mplus", "the action sits on the M+ tab")
+      preKey = Assert.NotNil(preKey, "the tablet must offer the before-key-start action")
+      Assert.Equal(preKey.category, "prekey", "the action sits on the before-key tab")
       local refreshesBefore = state.killTrackRowRefreshes or 0
       preKey.run()
       Assert.False(state.killTrackDemoData.active, "before the key the killtracker is idle")
@@ -813,16 +813,58 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
       for _, action in ipairs(state.simulationTabletOpts.getActions()) do
         byId[action.id] = action
       end
-      for _, id in ipairs({ "C7", "C8", "C9", "C10", "C11" }) do
-        Assert.Equal(Assert.NotNil(byId[id], id .. " must exist").category, "mplus", id .. " sits on the M+ tab")
+      Assert.Nil(byId.C11, "the separate end button is gone: a second click ends the banner")
+      for _, id in ipairs({ "C7", "C8", "C9", "C10" }) do
+        Assert.Equal(Assert.NotNil(byId[id], id .. " must exist").category, "keyend", id .. " sits on the key end tab")
         byId[id].run()
       end
       Assert.Equal(table.concat(played, ","), "timed,late,abandoned,left", "one button per outcome")
-      Assert.Equal(clears, 1, "the fifth button ends the banner")
+      Assert.Equal(clears, 0, "switching between outcomes does not end the banner")
+      byId.C10.run()
+      Assert.Equal(clears, 1, "a second click on the shown outcome ends the banner")
+      byId.C10.run()
+      Assert.Equal(table.concat(played, ","), "timed,late,abandoned,left,left", "a third click shows it again")
       byId.C5.run()
       Assert.Equal(clears, 2, "the pre-key preview ends the banner")
       state.testModeOpts.clearDemoTimerData()
       Assert.Equal(clears, 3, "leaving the preview ends the banner")
+    end)
+  end)
+
+  test("Simulation tablet toggles ready check and Share Keys previews with a second click", function()
+    local state = BuildFactorySecondaryControllerState(WithGlobals, LoadAddonModules, {
+      mainFrameShown = true,
+      db = { powerInfusionTextEnabled = false },
+    })
+    WithGlobals(BuildGlobalsEnv(state), function()
+      state.addon._FactoryInternal.FactoryDemo.InitializeSimulationTablet(state.ctx)
+      state.ctx.EnterFullDummyPreview()
+      state.ctx.ToggleSimulationTablet()
+      local byId = {}
+      for _, action in ipairs(state.simulationTabletOpts.getActions()) do
+        byId[action.id] = action
+      end
+      Assert.Nil(byId.B4, "the separate ready check clear button is gone")
+      Assert.Nil(byId.D2, "the separate Share Keys clear button is gone")
+
+      byId.B2.run()
+      Assert.True(state.readyCheckActive, "B2 shows the waiting ready check")
+      byId.B3.run()
+      Assert.False(state.readyCheckActive, "B3 switches to the held result")
+      Assert.Equal(state.readyCheckDeclinedUntil.party2, 20, "B3 marks the declined row")
+      byId.B3.run()
+      Assert.Equal(next(state.readyCheckDeclinedUntil), nil, "a second B3 ends the result preview")
+      byId.B2.run()
+      byId.B2.run()
+      Assert.False(state.readyCheckActive, "a second B2 ends the waiting preview")
+
+      local clearedBefore = state.shareKeysCooldownCleared or 0
+      byId.D1.run()
+      Assert.Equal(state.shareKeysCooldownSeconds, 30, "D1 starts the simulator cooldown")
+      byId.D1.run()
+      Assert.Equal(state.shareKeysCooldownCleared, clearedBefore + 1, "a second D1 ends it")
+      byId.D1.run()
+      Assert.Equal(state.shareKeysCooldownSeconds, 30, "a third D1 starts it again")
     end)
   end)
 
@@ -850,14 +892,16 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
           loadoutAction = action
         end
       end
-      loadoutAction = Assert.NotNil(loadoutAction, "the M+ tab must offer the loadout check action")
-      Assert.Equal(loadoutAction.category, "mplus", "the action sits on the M+ tab")
+      loadoutAction = Assert.NotNil(loadoutAction, "the tablet must offer the loadout check action")
+      Assert.Equal(loadoutAction.category, "prekey", "the action sits on the before-key tab")
 
       loadoutAction.run()
       Assert.Equal(previews[1].mapID, 249, "without an own key the card opens for the season's first dungeon")
       Assert.Equal(previews[1].name, "King's Rest", "the card names the preview target")
 
       state.testModeOpts.setDemoFeatureData()
+      Assert.Equal(#previews, 1, "the demo start opens no card of its own")
+      state.addon._FactoryInternal.FactoryDemo.ApplyFullPreview(state.ctx)
       Assert.Equal(#previews, 1, "the full preview leaves the card to C6, it would cover the portal navigator")
       state.testModeOpts.clearDemoFeatureData()
       Assert.Equal(hides, 1, "leaving the preview closes the real card")
@@ -880,6 +924,7 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
     }
     WithGlobals(env, function()
       state.ctx.EnterFullDummyPreview()
+      state.addon._FactoryInternal.FactoryDemo.ApplyFullPreview(state.ctx)
       local accepted = state.demoCenterNotices[1]
       Assert.Equal(accepted.showOptions.teleportMapID, 399, "the invite card targets the own keystone dungeon")
       Assert.Equal(
@@ -904,6 +949,15 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
     Assert.NotNil(state.testModeOpts, "factory must pass test-mode options into the controller")
     WithGlobals(BuildGlobalsEnv(state), function()
       state.ctx.EnterFullDummyPreview()
+      -- The demo opens quietly: window, dummy group, timer and tablet only.
+      Assert.True(state.simulationTabletShown == true, "the demo start opens the simulation tablet")
+      Assert.Nil(state.deathAlertPreviews, "the demo start plays no death alert")
+      Assert.Nil(state.powerInfusionPreviews, "the demo start shows no Power Infusion alert")
+      Assert.Nil(state.readyCheckCompleteSoundCalls, "the demo start plays no sound")
+      Assert.Nil(state.portalNavigatorLayout, "the demo start opens no portal navigator")
+      Assert.Nil(state.demoCenterNotices, "the demo start shows no card")
+      Assert.False(state.statsBoxEnabled == true, "the demo start leaves the stats box to its action")
+      state.addon._FactoryInternal.FactoryDemo.ApplyFullPreview(state.ctx)
     end)
 
     Assert.NotNil(state.mplusDemoData, "test mode must populate M+ timer demo data")
@@ -1094,6 +1148,7 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
 
     WithGlobals(BuildGlobalsEnv(state), function()
       state.ctx.EnterFullDummyPreview()
+      state.addon._FactoryInternal.FactoryDemo.ApplyFullPreview(state.ctx)
       state.afterCallbacks[1]()
 
       Assert.Nil(state.inviteHintPayload, "removed pre-accept invite hint demo must not be shown")
@@ -1161,10 +1216,39 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
       )
       state.ctx.RefreshSimulationTabletDock()
       local actions = state.simulationTabletOpts.getActions()
-      Assert.Equal(#actions, 40, "simulation tablet must expose the full action palette")
-      Assert.Nil(actions[1].run, "removed pre-accept invite simulation must stay a visible no-op")
+      -- 36 fixed actions plus one button per language and per font choice of
+      -- the modules this harness loads.
+      local generated, fixed = 0, 0
+      for _, action in ipairs(actions) do
+        if action.category == "lang" then
+          generated = generated + 1
+        else
+          fixed = fixed + 1
+        end
+      end
+      Assert.Equal(fixed, 36, "simulation tablet must expose the full action palette")
+      local languages = state.ctx.addonTable.Languages
+      local common = state.ctx.addonTable.UICommon
+      Assert.Equal(
+        generated,
+        (languages and #languages.SETTINGS_SUPPORTED or 0) + (common and #common.BUILTIN_FONT_CHOICES or 0),
+        "the language section carries one button per language and per font"
+      )
+      local sectionOf = {}
+      for _, action in ipairs(actions) do
+        Assert.True(action.id ~= "A0", "the blocked pre-accept placeholder is gone from the tablet")
+        sectionOf[action.id] = action.category
+      end
+      for _, section in ipairs(state.addon._FactoryInternal.FactoryDemo.TABLET_SECTIONS) do
+        for _, id in ipairs(section.ids) do
+          Assert.Equal(sectionOf[id], section.key, id .. " must sit in its listed section")
+        end
+      end
 
-      for index = 2, #actions do
+      -- The language buttons run the real language switch, which confirms in
+      -- chat; this harness has no chat printer of its own.
+      state.ctx.Print = state.ctx.Print or function() end
+      for index = 1, #actions do
         Assert.True(type(actions[index].run) == "function", "action " .. actions[index].id .. " must be executable")
         actions[index].run()
       end
@@ -1173,7 +1257,7 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
       end
     end)
 
-    Assert.True(state.simulationTabletControllerShowCalls >= 1, "full feature preview must show the tablet")
+    Assert.Equal(state.simulationTabletControllerToggles, 1, "the first open toggles the tablet once")
     Assert.Equal(state.simulationTabletDockRefreshes, 1, "factory dock refresh must reach the tablet controller")
     Assert.NotNil(state.centerNoticeHistory, "notice simulations must render center notices")
     Assert.True(#state.centerNoticeHistory >= 3, "multiple notice simulations must be covered")
@@ -1182,7 +1266,7 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
       30,
       "share-keys cooldown action must use the simulator lock"
     )
-    Assert.Equal(state.shareKeysCooldownCleared, 2, "share-keys cleanup must run from D2 and F3")
+    Assert.Equal(state.shareKeysCooldownCleared, 1, "the reset ends the share-keys cooldown of the full preview")
     Assert.Equal(
       state.mplusDemoCleared,
       2,
@@ -1273,9 +1357,11 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
 
     WithGlobals(BuildGlobalsEnv(state), function()
       state.ctx.EnterFullDummyPreview()
+      Assert.Nil(state.portalNavigatorLayout, "the demo start opens no portal navigator")
+      state.addon._FactoryInternal.FactoryDemo.ApplyFullPreview(state.ctx)
     end)
 
-    Assert.NotNil(state.portalNavigatorLayout, "test mode must show the portal navigator demo")
+    Assert.NotNil(state.portalNavigatorLayout, "the full preview must show the portal navigator demo")
     Assert.Equal(
       state.portalNavigatorLayout.eyebrow,
       "Portal - Navigation",

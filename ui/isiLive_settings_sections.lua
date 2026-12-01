@@ -169,16 +169,6 @@ local STATS_BOX_OPTIONAL_ROWS = {
   },
 }
 
--- Display names for the font keys. These are typeface names, not prose, so
--- they stay identical in every language.
-local BUILTIN_FONT_LABELS = {
-  friz = "Friz Quadrata", -- i18n-ok
-  arial = "Arial Narrow", -- i18n-ok
-  morpheus = "Morpheus", -- i18n-ok
-  skurri = "Skurri", -- i18n-ok
-  roboto = "Roboto", -- i18n-ok
-}
-
 local function BuildFontFamilySettingsOptions(labels)
   labels = type(labels) == "table" and labels or {}
 
@@ -193,7 +183,8 @@ local function BuildFontFamilySettingsOptions(labels)
       if entry.key == "" then
         label = labels.SETTINGS_FONT_FAMILY_DEFAULT or "Default"
       else
-        label = BUILTIN_FONT_LABELS[entry.key] or entry.label or entry.key
+        -- Typeface names come from the choice list (ui/isiLive_ui_fonts.lua).
+        label = entry.label or entry.key
       end
       -- The menu shows each font in its own typeface; the default entry keeps
       -- the template font.

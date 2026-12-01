@@ -137,8 +137,8 @@ local function RegisterTestModeToggleTests(test, Assert, LoadAddonModules)
     Assert.Equal(state.setDemoFeatureDataCalls, 1, "test-mode enter must enable demo feature surfaces")
     Assert.Equal(
       table.concat(state.eventOrder, ","),
-      "center,demo_features",
-      "demo feature center notice must be applied after the leader preview notice"
+      "demo_features",
+      "the demo starts quietly: no lead-transfer notice before the feature start"
     )
     Assert.Equal(state.lastBuildDummyRosterOpts.previewVariant, "full", "standard toggle must request full preview")
     Assert.NotNil(state.roster["ghost:DummyLeaver-Realm"], "standard toggle must include a ghost member")

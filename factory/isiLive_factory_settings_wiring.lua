@@ -211,6 +211,11 @@ local function AppearanceCallbacks(ctx)
       -- are pooled -- a re-render alone would not change a single existing
       -- FontString. RefreshTrackedFonts walks the strings themselves.
       local common = ctx.addonTable and ctx.addonTable.UICommon
+      -- A real pick ends the demo font preview (tablet action F7), which
+      -- would otherwise keep masking the saved choice.
+      if type(common) == "table" and type(common.SetFontPreviewKey) == "function" then
+        common.SetFontPreviewKey(nil)
+      end
       if type(common) == "table" and type(common.RefreshTrackedFonts) == "function" then
         common.RefreshTrackedFonts()
       end

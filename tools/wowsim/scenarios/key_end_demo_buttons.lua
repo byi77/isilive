@@ -1,5 +1,6 @@
--- Demo tablet: one button per key end outcome on the M+ tab, a fifth ends the
--- banner (rule 231). Each text then shows twice: button and banner.
+-- Demo tablet: one button per key end outcome on the key end tab; a second
+-- click on the shown outcome ends the banner (rules 231, 271). Each text then
+-- shows twice: button and banner.
 local OUTCOMES = { "Key in der Zeit", "Key über der Zeit", "Key abgebrochen", "Gruppe verlassen" }
 
 -- sim.Click reads button text only; the tablet buttons carry theirs in a label.
@@ -19,7 +20,7 @@ end
 
 return {
   name = "key_end_demo_buttons",
-  description = "Demo tablet: a button per key end banner and one to end it",
+  description = "Demo tablet: a button per key end banner, a second click ends it",
   setup = {
     locale = "deDE",
     party = {
@@ -34,13 +35,12 @@ return {
     sim.Wait(1)
     local tablet = sim.Env().isiLiveSimulationTablet
     for _, child in ipairs(tablet._children) do
-      local label = child._isFrame and child.label or nil
-      if label and label:GetText() == "M+" then
+      if child._isFrame and child._isiLiveCategory == "keyend" then
         child:GetScript("OnClick")(child, "LeftButton", false)
       end
     end
     sim.Wait(0.5)
-    sim.Step("M+ tab of the demo tablet")
+    sim.Step("Key end tab of the demo tablet")
     for _, text in ipairs(OUTCOMES) do
       sim.Expect(#sim.FindText(text) == 1, text .. ": the button is there, the banner is not")
     end
@@ -52,7 +52,8 @@ return {
       sim.Expect(#sim.FindText(text) == 2, text .. ": the button shows its banner")
     end
 
-    ClickTabletButton(sim, tablet, "Banner beenden")
+    -- The last shown outcome was "Gruppe verlassen": a second click ends it.
+    ClickTabletButton(sim, tablet, OUTCOMES[#OUTCOMES])
     sim.Wait(1)
     sim.Step("Banner ended")
     for _, text in ipairs(OUTCOMES) do

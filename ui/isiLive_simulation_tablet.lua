@@ -14,20 +14,26 @@ local PreparePrivateTooltip = UICommon.PreparePrivateTooltip
 local HidePrivateTooltip = UICommon.HidePrivateTooltip
 local SetReadableText = UICommon.SetReadableText
 
-local FRAME_WIDTH = 420
+local FRAME_WIDTH = 500
 local FRAME_MIN_HEIGHT = 326
 local FRAME_PADDING = 14
 local DOCK_GAP = 12
 local HEADER_HEIGHT = 48
 local PRIMARY_HEIGHT = 30
 local TAB_HEIGHT = 22
+local TAB_GAP = 4
+local TAB_INDICATOR_HEIGHT = 2
+local SECTION_DESC_HEIGHT = 18
 local ACTION_HEIGHT = 24
 local ACTION_GAP = 4
 local COLUMN_GAP = 8
 local RESET_HEIGHT = 26
 local FOOTER_HEIGHT = 38
-local CONTENT_TOP = HEADER_HEIGHT + PRIMARY_HEIGHT + TAB_HEIGHT + 28
-local CATEGORY_ORDER = { "group", "mplus", "alerts", "extras", "general" }
+local CONTENT_TOP = HEADER_HEIGHT + PRIMARY_HEIGHT + TAB_HEIGHT + SECTION_DESC_HEIGHT + 30
+-- Sections follow a real evening: group, before the key, in the key, key
+-- end, alerts, interface. The factory decides which action sits where.
+local CATEGORY_ORDER = { "group", "prekey", "inkey", "keyend", "alerts", "ui", "lang", "general" }
+local DEFAULT_CATEGORY = "group"
 
 local STATUS_COLORS = {
   green = { 0.12, 0.86, 0.28, 1 },
@@ -85,23 +91,68 @@ local function ResolveStatusBadge(L, status)
   return L.SIM_BADGE_UNKNOWN or "?"
 end
 
+-- Tab label and one-line description per section; the fallbacks are the
+-- enUS texts for harness setups without a locale table.
+local CATEGORY_TEXT = {
+  group = {
+    key = "SIM_CATEGORY_GROUP",
+    descKey = "SIM_CATEGORY_GROUP_DESC",
+    fallback = "Group",
+    desc = "Invites, group finder and raid cards.",
+  },
+  prekey = {
+    key = "SIM_CATEGORY_PREKEY",
+    descKey = "SIM_CATEGORY_PREKEY_DESC",
+    fallback = "Before key",
+    desc = "Portals, loadout check, ready check and the moment before the start.",
+  },
+  inkey = {
+    key = "SIM_CATEGORY_INKEY",
+    descKey = "SIM_CATEGORY_INKEY_DESC",
+    fallback = "In key",
+    desc = "Timer, forces, cooldowns and defensives in a running key.",
+  },
+  keyend = {
+    key = "SIM_CATEGORY_KEYEND",
+    descKey = "SIM_CATEGORY_KEYEND_DESC",
+    fallback = "Key end",
+    desc = "Key end banners and the instance reset button.",
+  },
+  alerts = {
+    key = "SIM_CATEGORY_ALERTS",
+    descKey = "SIM_CATEGORY_ALERTS_DESC",
+    fallback = "Alerts",
+    desc = "Center alerts and sounds, one at a time.",
+  },
+  ui = {
+    key = "SIM_CATEGORY_UI",
+    descKey = "SIM_CATEGORY_UI_DESC",
+    fallback = "Interface",
+    desc = "Stats box, cards, animations, font and window.",
+  },
+  lang = {
+    key = "SIM_CATEGORY_LANG",
+    descKey = "SIM_CATEGORY_LANG_DESC",
+    fallback = "Language",
+    desc = "Language and font for the demo only; your saved settings stay.",
+  },
+  general = { key = "SIM_CATEGORY_GENERAL", fallback = "Actions", desc = "" },
+}
+
 local function ResolveCategoryText(L, category)
-  local keyByCategory = {
-    group = "SIM_CATEGORY_GROUP",
-    mplus = "SIM_CATEGORY_MPLUS",
-    alerts = "SIM_CATEGORY_ALERTS",
-    extras = "SIM_CATEGORY_EXTRAS",
-    general = "SIM_CATEGORY_GENERAL",
-  }
-  local fallbackByCategory = {
-    group = "Group",
-    mplus = "M+",
-    alerts = "Alerts",
-    extras = "Extras",
-    general = "Actions",
-  }
-  local key = keyByCategory[category]
-  return (key and L[key]) or fallbackByCategory[category] or category
+  local entry = CATEGORY_TEXT[category]
+  if not entry then
+    return category
+  end
+  return L[entry.key] or entry.fallback
+end
+
+local function ResolveCategoryDescription(L, category)
+  local entry = CATEGORY_TEXT[category]
+  if not entry then
+    return ""
+  end
+  return (entry.descKey and L[entry.descKey]) or entry.desc
 end
 
 local function ApplyButtonStatus(button, status, L)
@@ -112,6 +163,36 @@ local function ApplyButtonStatus(button, status, L)
   SetText(button.statusLabel, ResolveStatusBadge(L, status))
   if button.statusLabel and type(button.statusLabel.SetTextColor) == "function" then
     button.statusLabel:SetTextColor(color[1], color[2], color[3])
+  end
+end
+
+-- Resting look of an action button. An action with `isActive` (language and
+-- font choices) marks the current choice with the cool accent: blue edge,
+-- blue-tinted fill and light blue text (UI highlight style, no glow).
+local function ApplyRestingLook(button)
+  local action = button._isiLiveAction or {}
+  local colors = UICommon.Colors or {}
+  if type(button.SetBackdropColor) == "function" then
+    if button._isiLiveActive == true then
+      button:SetBackdropColor(0.06, 0.20, 0.34, 0.94)
+    elseif action.kind == "primary" then
+      button:SetBackdropColor(0.04, 0.18, 0.32, 0.92)
+    elseif action.kind == "reset" then
+      button:SetBackdropColor(0.10, 0.10, 0.14, 0.90)
+    else
+      button:SetBackdropColor(0.03, 0.05, 0.08, 0.86)
+    end
+  end
+  if button.label and type(button.label.SetTextColor) == "function" then
+    if button._isiLiveActive == true then
+      button.label:SetTextColor(unpack(colors.LIGHT_BLUE_LEVEL_TEXT or { 0.65, 0.85, 1.0 }))
+    else
+      button.label:SetTextColor(unpack(colors.WHITE_RGB or { 1, 1, 1 }))
+    end
+  end
+  if button._isiLiveActive == true and button.statusBar and type(button.statusBar.SetColorTexture) == "function" then
+    local accent = colors.ACCENT_BLUE or { 0.3, 0.65, 1 }
+    button.statusBar:SetColorTexture(accent[1], accent[2], accent[3], 1)
   end
 end
 
@@ -134,10 +215,13 @@ local function ShowTooltip(opts, tooltipFrame, owner, action)
   local title = ResolveActionText(L, action, "title", action.title or action.id)
   local desc = ResolveActionText(L, action, "desc", action.description)
   local statusText = ResolveStatusText(L, action.status)
+  if type(action.id) == "string" and action.id ~= "" then
+    statusText = action.id .. "  |  " .. statusText
+  end
   if type(tooltip.AddLine) == "function" then
     tooltip:AddLine(title, 1, 0.92, 0.55, true)
     tooltip:AddLine(desc, 0.92, 0.92, 0.92, true)
-    tooltip:AddLine(statusText, 0.78, 0.78, 0.78, true)
+    tooltip:AddLine(statusText, 0.55, 0.75, 1.0, true)
   end
   if type(tooltip.Show) == "function" then
     tooltip:Show()
@@ -170,23 +254,24 @@ local function CreateActionButton(parent, opts)
   button.statusBar:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 0, 0)
   button.statusBar:SetSize(3, ACTION_HEIGHT)
 
+  -- The action code and the status badge are kept as regions (tests and the
+  -- tooltip read them) but stay hidden: the button shows its title only, the
+  -- coloured edge carries the status, and the tooltip names code and status.
   button.codeLabel = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   button.codeLabel:SetPoint("LEFT", button, "LEFT", 9, 0)
-  button.codeLabel:SetJustifyH("LEFT")
-  if type(button.codeLabel.SetTextColor) == "function" then
-    button.codeLabel:SetTextColor(
-      unpack((UICommon.Colors and UICommon.Colors.BLUE_VERSION_TEXT) or { 0.55, 0.75, 1.0 })
-    )
-  end
+  button.codeLabel:Hide()
 
   button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  button.label:SetPoint("LEFT", button, "LEFT", 36, 0)
-  button.label:SetPoint("RIGHT", button, "RIGHT", -46, 0)
+  button.label:SetPoint("LEFT", button, "LEFT", 12, 0)
+  button.label:SetPoint("RIGHT", button, "RIGHT", -8, 0)
   button.label:SetJustifyH("LEFT")
+  if type(button.label.SetWordWrap) == "function" then
+    button.label:SetWordWrap(false)
+  end
 
   button.statusLabel = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   button.statusLabel:SetPoint("RIGHT", button, "RIGHT", -7, 0)
-  button.statusLabel:SetJustifyH("RIGHT")
+  button.statusLabel:Hide()
 
   button:SetScript("OnEnter", function(self)
     if type(self.SetBackdropColor) == "function" then
@@ -195,16 +280,7 @@ local function CreateActionButton(parent, opts)
     ShowTooltip(opts, opts.tooltipFrame, self, self._isiLiveAction)
   end)
   button:SetScript("OnLeave", function(self)
-    if type(self.SetBackdropColor) == "function" then
-      local action = self._isiLiveAction or {}
-      if action.kind == "primary" then
-        self:SetBackdropColor(0.04, 0.18, 0.32, 0.92)
-      elseif action.kind == "reset" then
-        self:SetBackdropColor(0.10, 0.10, 0.14, 0.90)
-      else
-        self:SetBackdropColor(0.03, 0.05, 0.08, 0.86)
-      end
-    end
+    ApplyRestingLook(self)
     HideTooltip(opts.tooltipFrame)
   end)
   return button
@@ -342,6 +418,80 @@ local function AnchorDockedFrame(frame, anchorFrame, screenParent)
   return side
 end
 
+-- Section tabs: equal width, the active one marked with a cool accent line
+-- (UI highlight style: blue, structured, no glow). Tabs are pooled on the
+-- controller and reused across refreshes.
+local function LayoutTabs(controller, frame, createFrame, orderedCategories, L, onSelect)
+  local tabCount = #orderedCategories
+  local tabAvailableWidth = FRAME_WIDTH - (FRAME_PADDING * 2) - math.max(0, tabCount - 1) * TAB_GAP
+  local tabWidth = tabCount > 0 and math.floor(tabAvailableWidth / tabCount) or tabAvailableWidth
+  for index, category in ipairs(orderedCategories) do
+    local tab = controller.tabButtons[index]
+    if not tab then
+      tab = createFrame("Button", nil, frame, "BackdropTemplate")
+      if type(ApplyBackdrop) == "function" then
+        ApplyBackdrop(tab, "BUTTON_BG")
+      end
+      tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      tab.label:SetPoint("LEFT", tab, "LEFT", 3, 0)
+      tab.label:SetPoint("RIGHT", tab, "RIGHT", -3, 0)
+      tab.label:SetJustifyH("CENTER")
+      if type(tab.label.SetWordWrap) == "function" then
+        tab.label:SetWordWrap(false)
+      end
+      tab.indicator = tab:CreateTexture(nil, "OVERLAY")
+      tab.indicator:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 0, 0)
+      tab.indicator:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", 0, 0)
+      -- Both bottom corners are anchored, so only the height counts.
+      tab.indicator:SetSize(tabWidth, TAB_INDICATOR_HEIGHT)
+      local accent = (UICommon.Colors and UICommon.Colors.ACCENT_BLUE) or { 0.3, 0.65, 1 }
+      if type(tab.indicator.SetColorTexture) == "function" then
+        tab.indicator:SetColorTexture(accent[1], accent[2], accent[3], 1)
+      end
+      controller.tabButtons[index] = tab
+    end
+    if type(tab.ClearAllPoints) == "function" then
+      tab:ClearAllPoints()
+    end
+    tab:SetPoint(
+      "TOPLEFT",
+      frame,
+      "TOPLEFT",
+      FRAME_PADDING + ((index - 1) * (tabWidth + TAB_GAP)),
+      -(HEADER_HEIGHT + PRIMARY_HEIGHT + 8)
+    )
+    tab:SetSize(tabWidth, TAB_HEIGHT)
+    tab._isiLiveCategory = category
+    SetText(tab.label, ResolveCategoryText(L, category))
+    local isActive = category == controller.activeCategory
+    if type(tab.SetAlpha) == "function" then
+      tab:SetAlpha(isActive and 1 or 0.62)
+    end
+    if tab.indicator then
+      if isActive then
+        tab.indicator:Show()
+      else
+        tab.indicator:Hide()
+      end
+    end
+    if type(tab.label.SetTextColor) == "function" then
+      if isActive then
+        tab.label:SetTextColor(unpack((UICommon.Colors and UICommon.Colors.WHITE_RGB) or { 1, 1, 1 }))
+      else
+        tab.label:SetTextColor(unpack((UICommon.Colors and UICommon.Colors.TEXT_NORMAL) or { 0.85, 0.85, 0.9 }))
+      end
+    end
+    tab:SetScript("OnClick", function(self)
+      controller.activeCategory = self._isiLiveCategory
+      onSelect()
+    end)
+    tab:Show()
+  end
+  for index = tabCount + 1, #controller.tabButtons do
+    controller.tabButtons[index]:Hide()
+  end
+end
+
 function SimulationTablet.CreateController(opts)
   opts = opts or {}
   local parent = opts.parent or rawget(_G, "UIParent")
@@ -373,11 +523,17 @@ function SimulationTablet.CreateController(opts)
 
   local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   title:SetPoint("TOPLEFT", frame, "TOPLEFT", FRAME_PADDING, -9)
+  -- One line up to the dock button: a long translation is cut, never wrapped
+  -- over the subtitle.
+  title:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -112, -9)
   title:SetJustifyH("LEFT")
+  if type(title.SetWordWrap) == "function" then
+    title:SetWordWrap(false)
+  end
 
   local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   subtitle:SetPoint("TOPLEFT", frame, "TOPLEFT", FRAME_PADDING, -29)
-  subtitle:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -100, -29)
+  subtitle:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -112, -29)
   subtitle:SetJustifyH("LEFT")
   if type(subtitle.SetTextColor) == "function" then
     subtitle:SetTextColor(unpack((UICommon.Colors and UICommon.Colors.BLUE_VERSION_TEXT) or { 0.55, 0.75, 1.0 }))
@@ -392,7 +548,7 @@ function SimulationTablet.CreateController(opts)
     buttons = {},
     tabButtons = {},
     actions = {},
-    activeCategory = "mplus",
+    activeCategory = DEFAULT_CATEGORY,
     isDocked = true,
   }
 
@@ -442,7 +598,7 @@ function SimulationTablet.CreateController(opts)
   end
 
   local dockButton = createFrame("Button", nil, frame, "BackdropTemplate")
-  dockButton:SetSize(50, 20)
+  dockButton:SetSize(66, 20)
   dockButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", closeButton and -36 or -8, -7)
   if type(ApplyBackdrop) == "function" then
     ApplyBackdrop(dockButton, "BUTTON_BG")
@@ -453,6 +609,19 @@ function SimulationTablet.CreateController(opts)
     controller.Dock()
   end)
   controller.dockButton = dockButton
+
+  local sectionDesc = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  local sectionDescTop = -(HEADER_HEIGHT + PRIMARY_HEIGHT + 8 + TAB_HEIGHT + 8)
+  sectionDesc:SetPoint("TOPLEFT", frame, "TOPLEFT", FRAME_PADDING, sectionDescTop)
+  sectionDesc:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -FRAME_PADDING, sectionDescTop)
+  sectionDesc:SetJustifyH("LEFT")
+  if type(sectionDesc.SetWordWrap) == "function" then
+    sectionDesc:SetWordWrap(false)
+  end
+  if type(sectionDesc.SetTextColor) == "function" then
+    sectionDesc:SetTextColor(unpack((UICommon.Colors and UICommon.Colors.TEXT_DIM) or { 0.5, 0.5, 0.6 }))
+  end
+  controller.sectionDescription = sectionDesc
 
   local primaryButton = CreateActionButton(frame, opts)
   primaryButton:SetPoint("TOPLEFT", frame, "TOPLEFT", FRAME_PADDING, -HEADER_HEIGHT)
@@ -477,6 +646,10 @@ function SimulationTablet.CreateController(opts)
       return
     end
     local ok, message = pcall(currentAction.run)
+    controller.hasActionStatus = true
+    if type(currentAction.isActive) == "function" then
+      controller.Refresh()
+    end
     if ok then
       SetText(statusLine, message or ResolveActionText(L, currentAction, "title", currentAction.title))
     else
@@ -491,15 +664,8 @@ function SimulationTablet.CreateController(opts)
     SetText(button.codeLabel, action.id or "")
     SetText(button.label, ResolveActionText(L, action, "title", action.title or action.id))
     ApplyButtonStatus(button, action.status, L)
-    if type(button.SetBackdropColor) == "function" then
-      if action.kind == "primary" then
-        button:SetBackdropColor(0.04, 0.18, 0.32, 0.92)
-      elseif action.kind == "reset" then
-        button:SetBackdropColor(0.10, 0.10, 0.14, 0.90)
-      else
-        button:SetBackdropColor(0.03, 0.05, 0.08, 0.86)
-      end
-    end
+    button._isiLiveActive = type(action.isActive) == "function" and action.isActive() == true
+    ApplyRestingLook(button)
     if type(button.SetAlpha) == "function" then
       button:SetAlpha(type(action.run) == "function" and 1 or 0.55)
     end
@@ -544,6 +710,11 @@ function SimulationTablet.CreateController(opts)
     SetText(title, L.SIM_TABLET_TITLE or "Demo simulator")
     SetText(subtitle, L.SIM_TABLET_SUBTITLE or "Local sandbox - no chat or group actions")
     SetText(dockButton.label, L.SIM_DOCK or "Dock")
+    -- Until the first action reports back, the status line explains the
+    -- surface instead of standing empty.
+    if controller.hasActionStatus ~= true then
+      SetText(statusLine, L.SIM_TABLET_HINT or "Hover a button for details; click it to preview.")
+    end
 
     local actions = type(opts.getActions) == "function" and opts.getActions() or controller.actions
     if type(actions) ~= "table" then
@@ -552,7 +723,7 @@ function SimulationTablet.CreateController(opts)
     controller.actions = actions
     local primary, reset, categories, orderedCategories = CollectLayoutActions(actions)
     if #orderedCategories > 0 and not categories[controller.activeCategory] then
-      controller.activeCategory = categories.mplus and "mplus" or orderedCategories[1]
+      controller.activeCategory = categories[DEFAULT_CATEGORY] and DEFAULT_CATEGORY or orderedCategories[1]
     end
 
     if primary then
@@ -562,48 +733,14 @@ function SimulationTablet.CreateController(opts)
       primaryButton._isiLiveAction = nil
     end
 
-    local tabCount = #orderedCategories
-    local tabAvailableWidth = FRAME_WIDTH - (FRAME_PADDING * 2) - math.max(0, tabCount - 1) * 4
-    local tabWidth = tabCount > 0 and math.floor(tabAvailableWidth / tabCount) or tabAvailableWidth
-    for index, category in ipairs(orderedCategories) do
-      local tab = controller.tabButtons[index]
-      if not tab then
-        tab = createFrame("Button", nil, frame, "BackdropTemplate")
-        if type(ApplyBackdrop) == "function" then
-          ApplyBackdrop(tab, "BUTTON_BG")
-        end
-        tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        tab.label:SetPoint("CENTER", tab, "CENTER", 0, 0)
-        controller.tabButtons[index] = tab
-      end
-      if type(tab.ClearAllPoints) == "function" then
-        tab:ClearAllPoints()
-      end
-      tab:SetPoint(
-        "TOPLEFT",
-        frame,
-        "TOPLEFT",
-        FRAME_PADDING + ((index - 1) * (tabWidth + 4)),
-        -(HEADER_HEIGHT + PRIMARY_HEIGHT + 8)
-      )
-      tab:SetSize(tabWidth, TAB_HEIGHT)
-      tab._isiLiveCategory = category
-      SetText(tab.label, ResolveCategoryText(L, category))
-      if type(tab.SetAlpha) == "function" then
-        tab:SetAlpha(category == controller.activeCategory and 1 or 0.58)
-      end
-      tab:SetScript("OnClick", function(self)
-        controller.activeCategory = self._isiLiveCategory
-        Refresh()
-      end)
-      tab:Show()
-    end
-    for index = tabCount + 1, #controller.tabButtons do
-      controller.tabButtons[index]:Hide()
-    end
+    LayoutTabs(controller, frame, createFrame, orderedCategories, L, Refresh)
+    SetText(sectionDesc, ResolveCategoryDescription(L, controller.activeCategory))
 
     local visibleActions = categories[controller.activeCategory] or {}
     local columnWidth = math.floor((FRAME_WIDTH - (FRAME_PADDING * 2) - COLUMN_GAP) / 2)
+    -- Grid slot of the next button; `groupStart` opens a new row so a block
+    -- (the fonts after the languages) never shares a row with the one before.
+    local slot = 0
     for index, action in ipairs(visibleActions) do
       local button = controller.buttons[index]
       if not button then
@@ -613,8 +750,12 @@ function SimulationTablet.CreateController(opts)
       if type(button.ClearAllPoints) == "function" then
         button:ClearAllPoints()
       end
-      local row = math.floor((index - 1) / 2)
-      local column = (index - 1) % 2
+      if action.groupStart == true and slot % 2 == 1 then
+        slot = slot + 1
+      end
+      local row = math.floor(slot / 2)
+      local column = slot % 2
+      slot = slot + 1
       button:SetPoint(
         "TOPLEFT",
         frame,
@@ -629,7 +770,7 @@ function SimulationTablet.CreateController(opts)
       controller.buttons[index]._isiLiveAction = nil
     end
 
-    local rowCount = math.max(1, math.ceil(#visibleActions / 2))
+    local rowCount = math.max(1, math.ceil(slot / 2))
     local contentBottom = CONTENT_TOP + (rowCount * ACTION_HEIGHT) + ((rowCount - 1) * ACTION_GAP)
     local minimumResetTop = FRAME_MIN_HEIGHT - FOOTER_HEIGHT - RESET_HEIGHT
     local resetTop = math.max(contentBottom + 10, minimumResetTop)

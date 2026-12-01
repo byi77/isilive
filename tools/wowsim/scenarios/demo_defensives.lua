@@ -1,5 +1,5 @@
 -- Demo preview of the defensives column (rule 270, tablet action C14),
--- regression and viewer: `/il testall`, M+ tab, click C14 "Defensives im Key".
+-- regression and viewer: `/il testall`, in-key tab, click C14 "Defensives im Key".
 -- No key, no group, all three switches off: every state of the key display,
 -- the countdown, the row tooltips, the Classic design and the cleanup on
 -- reload, dungeon entry and demo end.
@@ -80,6 +80,13 @@ end
 -- The tablet buttons carry their text in a child label (sim.Click matches
 -- button texts only): click the visible button of the action.
 local function ClickTabletAction(sim, id)
+  -- The tablet opens on the group section; C14 sits in the in-key section.
+  for _, child in ipairs({ sim.Env().isiLiveSimulationTablet:GetChildren() }) do
+    if child._isiLiveCategory == "inkey" and child:IsVisible() then
+      child:GetScript("OnClick")(child, "LeftButton")
+      break
+    end
+  end
   sim.ExpectText("Defensives im Key", "the tablet labels the action")
   for _, child in ipairs({ sim.Env().isiLiveSimulationTablet:GetChildren() }) do
     if child._isiLiveAction and child._isiLiveAction.id == id and child:IsVisible() then

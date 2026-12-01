@@ -416,10 +416,10 @@ return {
     sim.Wait(1)
     ExpectExpanded(sim, "slash test off")
 
-    -- Demo mode: the M+ tab of the demo tablet has the run focus switch (C13).
+    -- Demo mode: the in-key tab of the demo tablet has the run focus switch (C13).
     sim.Slash("/il testall")
     sim.Wait(1)
-    ClickTabletButton(sim, "M+")
+    ClickTabletButton(sim, "In key")
     sim.Wait(0.5)
     ClickTabletButton(sim, "Run focus")
     sim.Wait(1)

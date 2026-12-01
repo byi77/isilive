@@ -51,7 +51,7 @@ return {
     local notice = env.isiLiveCenterNotice
     local portal = env.isiLivePortalNavigatorNotice
 
-    ClickTabletButton(sim, "^Extras$")
+    ClickTabletButton(sim, "^Interface$")
     ClickTabletButton(sim, "^Card stack$")
     sim.Wait(1)
     local loadout = env.IsiLiveLoadoutCheckCard
@@ -84,7 +84,7 @@ return {
     -- Motion tour: one step every 0.9 s.
     env.isiLiveMainFrame:Show()
     env.isiLiveSimulationTablet:Show()
-    ClickTabletButton(sim, "^Extras$")
+    ClickTabletButton(sim, "^Interface$")
     ClickTabletButton(sim, "^Play animations$")
     -- Checks land 0.3 s after each tour step, once its motion has finished.
     sim.Wait(0.5)
