@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-12-04 - Version 0.9.559 (patch)
 
 - Change (demo, rule 271): the demo opens quietly. `/isilive testall` and Ctrl+Alt+F9 show the window with the dummy group, the M+ timer and the simulator; death alerts, Power Infusion, the ready-check sound, the lead-transfer notice, cards, portal navigator, stats box, ready-check marks, Share Keys cooldown, reset button and resize grip no longer start on their own. "Run full preview" still shows everything at once.
 - Change (demo): the simulator is sorted into six tabs in the order of a real evening (Group, Before key, In key, Key end, Alerts, Interface), each with a one-line description, and is a little wider. Buttons show their title only; code and status are in the tooltip, the coloured edge stays. The blocked placeholder "Incoming group invite" and the separate clear buttons (ready check, Share Keys cooldown, key end banner) are gone: those previews end with a second click. "Reset simulation" is now "Reset everything".

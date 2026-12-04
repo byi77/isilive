@@ -3,7 +3,14 @@
 Full changelog in the repository:
 https://github.com/byi77/isilive/blob/main/docs/CHANGELOG.md
 
-Current version: `0.9.558`.
+Current version: `0.9.559`.
+
+Version 0.9.559: the defensives column is on by default (still experimental,
+not yet verified in a real key); a one-time card after login explains how to
+read it. With run focus on, the column is hidden but your defensives are
+still shared with isiLive users. The demo opens quietly and its tablet is
+sorted into sections, with buttons for every language and font. Less work
+per second for the defensives column.
 
 Version 0.9.558: Roboto is a new optional interface font (Settings >
 Display > Font) with digits of even width; it covers all five languages,
@@ -376,26 +383,23 @@ markers, and a Bloodlust lockout follow-up.
 
 Version 0.9.440: the Bloodlust timer and all Bloodlust alerts work inside keys again.
 
-<!-- highlights-reviewed-for: 0.9.558 -->
+<!-- highlights-reviewed-for: 0.9.559 -->
 
 Highlights:
+- **Defensives column, now on by default (experimental).** While a key runs
+  the Def column replaces DPS: up to five defensives and externals per
+  player, bright = ready, grey with seconds = cooldown, blue frame = active,
+  blue-grey = estimate for players without isiLive. Run focus hides it but
+  keeps sharing yours. Not yet verified in real keys; demo action C14 previews
+  it, Display > M+: Defensives column switches it.
+- **A calmer demo.** The demo opens with the window, the dummy group and the
+  timer only; the tablet is sorted like a real evening and can switch every
+  language and font for a preview.
+- **Roboto interface font.** Optional font with digits of even width, for
+  all five languages including Russian.
 - **Voice announcements in one voice.** English and German alerts share
-  one calm male voice; lead transfer, group full, ready check, battle res
-  used, Bloodlust, aggro and missed kick speak a short line instead of an
-  effect (on by default, "Voice instead of effect" brings the effect back).
-- **isiLive in Blizzard's Edit Mode.** Move the main window in Esc > Edit
-  Mode like any Blizzard frame, set layout, scale, opacity and the lock in its
-  dialog; every Edit Mode layout keeps its own position, scale and layout. On
-  by default, one switch under Settings > Behavior.
-- **New optional helpers.** An AGGRO alert when a mob turns on you as a
-  non-tank in a key, live kick counts of the running key in the roster tooltip
-  (on by default) and a consumable check on dungeon entry that flags a
-  missing flask or weapon oil, or one ending within 40 minutes.
+  one calm male voice and speak a short line instead of an effect (on by
+  default, "Voice instead of effect" brings the effect back).
 - **Ready for patch day and season start.** After every client update
   isiLive checks itself once and tells you in chat only if something broke
-  (details: /isilive selftest); a season it does not know yet no longer shows
-  the previous season's portals.
-- **Defensives column (experimental preview, off by default).** A column for
-  the group's defensives during a key: your own cooldowns, estimates (~) for
-  the others. It is tested offline only and not yet verified in real keys;
-  demo action C14 previews it.
+  (details: /isilive selftest).
