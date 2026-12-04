@@ -105,14 +105,17 @@ local function ResolveFunction(namespace, name)
   return type(fn) == "function" and fn or nil
 end
 
--- object:methodName(...) under pcall: ok, first result.
+local function IndexField(object, key)
+  return object[key]
+end
+
+-- object:methodName(...) under pcall: ok, first result. The lookup runs
+-- through a shared function, so the 0.5 s tick allocates no closure per call.
 local function CallMethod(object, methodName, ...)
   if type(object) ~= "table" then
     return false, nil
   end
-  local okLookup, method = pcall(function()
-    return object[methodName]
-  end)
+  local okLookup, method = pcall(IndexField, object, methodName)
   if not okLookup or type(method) ~= "function" then
     return false, nil
   end
@@ -168,9 +171,16 @@ end
 
 --- True when the client offers every API the sensor chain needs. Read only:
 -- nothing is created. Fail-closed after a recorded setup failure.
+-- A "yes" holds for the session (the client's API set does not change at
+-- runtime); a "no" is asked again, so a template that loads late still counts.
+local supportedConfirmed = false
+
 function DefensiveSensors.IsSupported()
   if setupFailure ~= nil then
     return false
+  end
+  if supportedConfirmed then
+    return true
   end
   if not ResolveFunction(nil, "CreateFrame") or not ResolveFunction(nil, "GetCursorPosition") then
     return false
@@ -183,7 +193,8 @@ function DefensiveSensors.IsSupported()
     return false
   end
   local ok, info = pcall(getInfo, TEMPLATE)
-  return ok and not IsSecretValue(info) and info ~= nil
+  supportedConfirmed = ok and not IsSecretValue(info) and info ~= nil
+  return supportedConfirmed
 end
 
 --- Selftest view (rule 251): supported flag, the first setup failure and the
@@ -195,36 +206,66 @@ end
 -- Manifest spells a member of `classToken` may have, in display order
 -- (external > raid > personal, then manifest order). Spec-bound spells only
 -- with a known matching spec.
+-- The manifest in display order (external > raid > personal, then manifest
+-- order) and the first record per cast ID, built once per manifest table:
+-- Configure runs every second and needs neither a sort nor a full scan.
+local orderCache = { list = nil, sorted = nil, byCast = nil }
+
+local function OrderedManifest(manifest)
+  if orderCache.list == manifest.list and orderCache.sorted ~= nil then
+    return orderCache.sorted, orderCache.byCast
+  end
+  local order = type(manifest.kindOrder) == "table" and manifest.kindOrder or {}
+  local sorted, byCast = {}, {}
+  for index, record in ipairs(manifest.list) do
+    if type(record.cast) == "number" then
+      sorted[#sorted + 1] = { record = record, rank = (order[record.kind] or 99) * 1000 + index }
+      if byCast[record.cast] == nil then
+        byCast[record.cast] = record
+      end
+    end
+  end
+  table.sort(sorted, function(a, b)
+    return a.rank < b.rank
+  end)
+  orderCache.list, orderCache.sorted, orderCache.byCast = manifest.list, sorted, byCast
+  return sorted, byCast
+end
+
+local function NewCandidate(item)
+  local record = item.record
+  return {
+    spellID = record.cast,
+    auraID = record.aura,
+    kind = record.kind,
+    cooldown = record.cooldown,
+    rank = item.rank,
+  }
+end
+
 function DefensiveSensors.GetCandidateSpells(classToken, specID)
   local manifest = Manifest()
   if not manifest or type(classToken) ~= "string" then
     return {}
   end
-  local order = type(manifest.kindOrder) == "table" and manifest.kindOrder or {}
   local list = {}
-  for index, record in ipairs(manifest.list) do
-    local specOk = record.specs == nil
-    if not specOk and type(specID) == "number" then
-      for _, allowed in ipairs(record.specs) do
-        if allowed == specID then
-          specOk = true
-          break
+  for _, item in ipairs((OrderedManifest(manifest))) do
+    local record = item.record
+    if record.class == classToken then
+      local specOk = record.specs == nil
+      if not specOk and type(specID) == "number" then
+        for _, allowed in ipairs(record.specs) do
+          if allowed == specID then
+            specOk = true
+            break
+          end
         end
       end
-    end
-    if record.class == classToken and specOk and type(record.cast) == "number" then
-      list[#list + 1] = {
-        spellID = record.cast,
-        auraID = record.aura,
-        kind = record.kind,
-        cooldown = record.cooldown,
-        rank = (order[record.kind] or 99) * 1000 + index,
-      }
+      if specOk then
+        list[#list + 1] = NewCandidate(item)
+      end
     end
   end
-  table.sort(list, function(a, b)
-    return a.rank < b.rank
-  end)
   return list
 end
 
@@ -260,22 +301,16 @@ local function CandidatesOf(classToken, specID, knownSpells, talents)
     end
     return out
   end
-  local order = type(manifest.kindOrder) == "table" and manifest.kindOrder or {}
+  local known = {}
+  for _, spellID in ipairs(knownSpells) do
+    known[spellID] = true
+  end
   local list = {}
-  for index, record in ipairs(manifest.list) do
-    if Contains(knownSpells, record.cast) then
-      list[#list + 1] = {
-        spellID = record.cast,
-        auraID = record.aura,
-        kind = record.kind,
-        cooldown = record.cooldown,
-        rank = (order[record.kind] or 99) * 1000 + index,
-      }
+  for _, item in ipairs((OrderedManifest(manifest))) do
+    if known[item.record.cast] then
+      list[#list + 1] = NewCandidate(item)
     end
   end
-  table.sort(list, function(a, b)
-    return a.rank < b.rank
-  end)
   return list
 end
 
@@ -318,18 +353,21 @@ local function HasSeveralCasters(casters, spell)
     return false
   end
   local manifest = Manifest()
-  for _, record in ipairs(manifest and manifest.list or {}) do
-    if record.cast == spell.spellID then
-      local count = 0
-      for _, caster in ipairs(casters) do
-        if CanCast(caster, record) then
-          count = count + 1
-        end
-      end
-      return count > 1
+  local record = nil
+  if manifest then
+    local _, byCast = OrderedManifest(manifest)
+    record = byCast[spell.spellID]
+  end
+  if record == nil then
+    return true
+  end
+  local count = 0
+  for _, caster in ipairs(casters) do
+    if CanCast(caster, record) then
+      count = count + 1
     end
   end
-  return true
+  return count > 1
 end
 
 -- Seconds per code: half a window covers the cooldown plus two steps.
@@ -597,10 +635,14 @@ end
 -- One sensor read and latch update over every possible target. Only
 -- assignments and the selection run on the read values; nothing compares or
 -- computes with them. A failed read keeps the windows as they were.
+-- The answer and selection tables are kept on the latch and reused: the
+-- 0.5 s tick allocates nothing per sensor. `prev` and `spare` swap after a
+-- complete read; a failed read leaves `prev` untouched.
 local function ReadSensor(sensor, now, evaluate)
   local reach = GEOMETRY.mouseOverReach
   local latch = sensor.latch
-  local active = {}
+  local active = latch.spare or {}
+  latch.spare = active
   for index = 1, sensor.targetCount do
     local okOver, answer = CallMethod(sensor.containers[index], "IsMouseOver", reach, -reach, 0, 0)
     if not okOver or type(answer) ~= "boolean" then
@@ -608,7 +650,11 @@ local function ReadSensor(sensor, now, evaluate)
     end
     active[index] = answer
   end
-  local selected = {}
+  for index = sensor.targetCount + 1, #active do
+    active[index] = nil
+  end
+  local selected = latch.selected or {}
+  latch.selected = selected
   for windowIndex, window in ipairs(latch.windows) do
     local candidate = EncodeStart(window, latch.step, now)
     local value = window.value
@@ -632,7 +678,9 @@ local function ReadSensor(sensor, now, evaluate)
   end
   for windowIndex, window in ipairs(latch.windows) do
     window.value = selected[windowIndex]
+    selected[windowIndex] = nil
   end
+  latch.spare = latch.prev
   latch.prev = active
   return true
 end
@@ -652,18 +700,23 @@ function DefensiveSensors.Tick(now)
   if not evaluate then
     return 0
   end
-  ForEachSensor(function(sensor)
-    if sensor.spellID ~= nil then
-      AdvanceWindows(sensor.latch, sensor.cooldown, now)
+  -- Plain loops instead of ForEachSensor: no closure per tick.
+  for _, slots in pairs(sensors) do
+    for _, sensor in pairs(slots) do
+      if sensor.spellID ~= nil then
+        AdvanceWindows(sensor.latch, sensor.cooldown, now)
+      end
     end
-  end)
+  end
   local reads = 0
   if IsCursorOnScreen() then
-    ForEachSensor(function(sensor)
-      if sensor.spellID ~= nil and ReadSensor(sensor, now, evaluate) then
-        reads = reads + 1
+    for _, slots in pairs(sensors) do
+      for _, sensor in pairs(slots) do
+        if sensor.spellID ~= nil and ReadSensor(sensor, now, evaluate) then
+          reads = reads + 1
+        end
       end
-    end)
+    end
   end
   readCount = readCount + reads
   PaintBoundBars(now)
@@ -908,15 +961,23 @@ function DefensiveSensors.BindBar(bar, playerKey, slotIndex, strip)
   if type(bar) ~= "table" then
     return false
   end
-  if playerKey == nil or not FindSensor(playerKey, slotIndex) then
-    if boundBars[bar] then
+  local sensor = playerKey ~= nil and FindSensor(playerKey, slotIndex) or nil
+  local binding = boundBars[bar]
+  if sensor == nil then
+    -- Only a bound bar carries a sensor value; an unbound one stays as is
+    -- (the cell repaint unbinds every second).
+    if binding then
       boundBars[bar] = nil
+      ResetBar(bar)
     end
-    ResetBar(bar)
     return false
   end
+  if binding and binding.playerKey == playerKey and binding.slotIndex == slotIndex and binding.strip == strip then
+    -- Unchanged binding: the 0.5 s tick keeps painting it.
+    return true
+  end
   boundBars[bar] = { playerKey = playerKey, slotIndex = slotIndex, strip = strip }
-  PaintBar(bar, FindSensor(playerKey, slotIndex), Now(), strip)
+  PaintBar(bar, sensor, Now(), strip)
   return true
 end
 

@@ -104,6 +104,11 @@ function FactoryEditMode.InstallLate(ctx)
       end,
       onEnabledToggled = function()
         RefreshSettingsPanel(ctx)
+        -- The run focus switches the defensives column off and back on.
+        local defensives = addonTable.SettingsDefensives
+        if type(defensives) == "table" and type(defensives.OnRunFocusChanged) == "function" then
+          defensives.OnRunFocusChanged()
+        end
       end,
       -- [RUNFOCUS] lines in the runtime log ring (on with the runtime log or
       -- probe mode).

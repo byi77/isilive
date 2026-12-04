@@ -885,11 +885,11 @@ end
 local function RegisterSettingsTests(test, ctx)
   local Assert = ctx.assert
 
-  test("Defensives settings default off (Pattern B) and re-apply the runtime on every switch", function()
+  test("Defensives settings default on (Pattern C) and re-apply the runtime on every switch", function()
     local addon = ctx.load_modules({ "isiLive_db_schema.lua" })
     local db = {}
     addon.DBSchema.Sanitize(db)
-    Assert.Equal(db.defensiveTrackerEnabled, false, "schema default of the feature")
+    Assert.Equal(db.defensiveTrackerEnabled, true, "schema default of the feature")
 
     Stress.WithKey(ctx, Fixture, function(session)
       StubTalents(session)
@@ -906,7 +906,7 @@ local function RegisterSettingsTests(test, ctx)
     end, Prepare({ tracker = false }))
   end)
 
-  test("Settings panel shows the one defensives switch, Pattern B, and applies the runtime", function()
+  test("Settings panel shows the one defensives switch, Pattern A, and applies the runtime", function()
     local helpers = dofile("testmodul/isilive_test_ui_helpers.lua")
     local createFrameStub, createdFrames = helpers.BuildCreateFrameStub()
     local db = {}
@@ -945,12 +945,101 @@ local function RegisterSettingsTests(test, ctx)
         { "SETTINGS_DEFENSIVE_TRACKER", "defensiveTrackerEnabled" },
       }) do
         local check = Assert.NotNil(checks[entry[1]], entry[1] .. " checkbox")
-        Assert.False(check:GetChecked(), entry[2] .. " reads unchecked when unset (Pattern B)")
-        check:SetChecked(true)
+        Assert.True(check:GetChecked(), entry[2] .. " reads checked when unset (Pattern A)")
+        check:SetChecked(false)
         check._scripts.OnClick(check)
-        Assert.True(db[entry[2]] == true, entry[2] .. " persists true")
+        Assert.True(db[entry[2]] == false, entry[2] .. " persists false")
         Assert.Equal(applied, index, "every switch re-applies the runtime once")
       end
+    end)
+  end)
+
+  test("Run focus hides the defensives column and the settings say why", function()
+    local helpers = dofile("testmodul/isilive_test_ui_helpers.lua")
+    local createFrameStub, createdFrames = helpers.BuildCreateFrameStub()
+    local db = { defensiveTrackerEnabled = true, runFocusEnabled = true }
+    ctx.with_globals({
+      UIParent = {},
+      IsiLiveDB = db,
+      CreateFrame = createFrameStub,
+      Settings = { RegisterAddOnCategory = function() end },
+    }, function()
+      local addon = ctx.load_modules({ "isiLive_defensive_store.lua", "isiLive_ui_common.lua", "isiLive_settings.lua" })
+      local applied = 0
+      addon.DefensiveRuntime = {
+        ApplySettings = function()
+          applied = applied + 1
+        end,
+      }
+      local store = addon.DefensiveStore
+      Assert.False(store.IsDisplayEnabled(db), "run focus on: the column is off")
+      Assert.True(store.IsFeatureEnabled(db), "the sync side stays on")
+      Assert.True(store.IsBlockedByRunFocus(db), "blocked by the run focus")
+      local labels = {
+        SETTINGS_DEFENSIVE_TRACKER_DESC = "plain description",
+        SETTINGS_DEFENSIVE_TRACKER_RUN_FOCUS = "run focus hint",
+      }
+      addon.SettingsPanel.Create({
+        getL = function()
+          return labels
+        end,
+        getCurrentLocale = function()
+          return "enUS"
+        end,
+        setLanguage = function() end,
+        getDB = function()
+          return db
+        end,
+      })
+      local check = nil
+      for _, frame in ipairs(createdFrames) do
+        if frame._frameType == "CheckButton" and frame._settingKey == "SETTINGS_DEFENSIVE_TRACKER" then
+          check = frame
+        end
+      end
+      Assert.NotNil(check, "defensives checkbox")
+      Assert.True(check:GetChecked(), "keeps the stored choice (it still switches the sync)")
+      Assert.True(check._disabled ~= true, "and stays usable")
+      local function DescriptionText()
+        for _, frame in ipairs(createdFrames) do
+          for _, fontString in ipairs(frame._fontStrings or {}) do
+            local text = fontString._text
+            if text == "run focus hint" or text == "plain description" then
+              return text
+            end
+          end
+        end
+        return nil
+      end
+      Assert.Equal(DescriptionText(), "run focus hint", "the description says the column is hidden")
+
+      db.runFocusEnabled = false
+      addon.SettingsDefensives.OnRunFocusChanged()
+      Assert.True(store.IsDisplayEnabled(db), "run focus off: the column is back")
+      Assert.True(check:GetChecked(), "the checkbox still shows on")
+      Assert.Equal(DescriptionText(), "plain description", "and the normal description returns")
+      Assert.True(applied >= 1, "the run focus switch re-applies the defensives runtime")
+    end)
+  end)
+
+  test("Defensives column switches on once for legacy users, then the choice holds", function()
+    local addon = ctx.load_modules({ "isiLive_db_schema.lua" })
+    local db = { defensiveTrackerEnabled = false }
+    addon.DBSchema.Sanitize(db)
+    Assert.Equal(db.defensiveTrackerEnabled, false, "a stored false survives the schema pass")
+    Stress.WithKey(ctx, Fixture, function(session)
+      local saved = session.globals.IsiLiveDB
+      Assert.Equal(saved.defensiveTrackerEnabled, true, "the old default false switches on once")
+      Assert.Equal(saved.defensiveTrackerDefaultOnMigrated, true, "and the switch is recorded")
+    end, function(globals)
+      globals.IsiLiveDB.defensiveTrackerEnabled = false
+      globals.IsiLiveDB.defensiveTrackerDefaultOnMigrated = nil
+    end)
+    Stress.WithKey(ctx, Fixture, function(session)
+      Assert.Equal(session.globals.IsiLiveDB.defensiveTrackerEnabled, false, "a later off stays off")
+    end, function(globals)
+      globals.IsiLiveDB.defensiveTrackerEnabled = false
+      globals.IsiLiveDB.defensiveTrackerDefaultOnMigrated = true
     end)
   end)
 

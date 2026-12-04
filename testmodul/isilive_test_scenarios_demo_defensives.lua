@@ -70,7 +70,7 @@ local function Prepare(opts)
     end
     session.chat = 0
     -- the login card (rule 256) would write its seen ID during the demo
-    db.whatsNewSeen = "voice_announcements"
+    db.whatsNewSeen = "defensives_column"
     globals.SendChatMessage = function()
       session.chat = session.chat + 1
     end

@@ -230,6 +230,12 @@ function Helpers.BuildGlobals(buildGlobals)
     end
   end
   db.autoOpenMainFrameOnKeyEnd = false
+  -- The defensives column is on by default since 2026-12-04; its 1 s pass and
+  -- 0.5 s sensor tick would count into every other module's ticker and pcall
+  -- budget here. Stress sessions start with it off (the one-time default-on
+  -- switch counts as done); the defensives tests switch it on in `prepare`.
+  db.defensiveTrackerEnabled = false
+  db.defensiveTrackerDefaultOnMigrated = true
   return globals, session
 end
 

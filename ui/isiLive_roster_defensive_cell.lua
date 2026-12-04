@@ -138,8 +138,8 @@ function RosterDefensiveCell.IsActive()
   if demoProvider ~= nil then
     return not CallRuntime("IsRaidContext")
   end
-  local db = ReadDB()
-  if db == nil or db.defensiveTrackerEnabled ~= true then
+  local store = addonTable.DefensiveStore
+  if type(store) ~= "table" or type(store.IsDisplayEnabled) ~= "function" or not store.IsDisplayEnabled(ReadDB()) then
     return false
   end
   return CallRuntime("IsActiveChallenge") and not CallRuntime("IsRaidContext")
@@ -419,9 +419,13 @@ local function CreateStrip(slot)
   -- The row `left` of byte code c shows for c = nowStep + 1 - steps + left.
   function strip:Paint(value, nowStep, steps, stepSeconds)
     self:Relabel(steps, stepSeconds)
-    self.bar:ClearAllPoints()
-    self.barOffset = -(nowStep + 2 - steps) * STRIP_ROW
-    self.bar:SetPoint("BOTTOMLEFT", self.clip, "TOPLEFT", 0, self.barOffset)
+    -- The anchor moves once per step (1 to 3 s), not on every paint.
+    local offset = -(nowStep + 2 - steps) * STRIP_ROW
+    if self.barOffset ~= offset then
+      self.bar:ClearAllPoints()
+      self.barOffset = offset
+      self.bar:SetPoint("BOTTOMLEFT", self.clip, "TOPLEFT", 0, offset)
+    end
     self.bar:SetValue(value)
     self.clip:Show()
   end
@@ -468,7 +472,24 @@ end
 
 -- Hands the duration object (maybe with secret values) to the countdown; Lua
 -- never reads it. Without the object or the setter the slot has no number.
-local function ShowHiddenCountdown(slot, spellID)
+-- A shown countdown is handed a new duration object only when the spell or
+-- its state changes, or after COUNTDOWN_REFRESH_SECONDS (picks up cooldown
+-- reductions), not on every 1 s repaint.
+local COUNTDOWN_REFRESH_SECONDS = 5
+
+local function ShowHiddenCountdown(slot, spellID, state, now)
+  local countdownKey = tostring(spellID) .. ":" .. tostring(state)
+  if
+    slot.countdown
+    and slot.countdownKey == countdownKey
+    and type(now) == "number"
+    and type(slot.countdownAt) == "number"
+    and now - slot.countdownAt < COUNTDOWN_REFRESH_SECONDS
+    and slot.countdown:IsShown()
+  then
+    return true
+  end
+  slot.countdownKey = nil
   local spellApi = rawget(_G, "C_Spell")
   local getDuration = type(spellApi) == "table" and spellApi.GetSpellCooldownDuration or nil
   if type(getDuration) ~= "function" then
@@ -487,6 +508,7 @@ local function ShowHiddenCountdown(slot, spellID)
     return false
   end
   countdown:Show()
+  slot.countdownKey, slot.countdownAt = countdownKey, now
   return true
 end
 
@@ -520,6 +542,7 @@ local function ResetSlot(slot, nextState, keepCountdown)
   slot.clock:Hide()
   if slot.countdown and not keepCountdown then
     slot.countdown:Hide()
+    slot.countdownKey = nil
   end
   if nextState ~= "active" then
     slot.border:Hide()
@@ -541,7 +564,7 @@ local function ResetSlot(slot, nextState, keepCountdown)
   end
 end
 
-local function ApplyExactSlot(slot, entry, frozen)
+local function ApplyExactSlot(slot, entry, frozen, now)
   if frozen then
     -- Snapshot from before the own chat lockdown: no countdown, age in the tooltip.
     slot.icon:SetDesaturated(entry.state ~= "ready")
@@ -557,7 +580,7 @@ local function ApplyExactSlot(slot, entry, frozen)
       slot.pulse:Play()
     end
     if entry.hidden then
-      ShowHiddenCountdown(slot, entry.spellID)
+      ShowHiddenCountdown(slot, entry.spellID, entry.state, now)
     else
       slot.text:SetText(RosterDefensiveCell.FormatShort(entry.remain))
     end
@@ -566,7 +589,7 @@ local function ApplyExactSlot(slot, entry, frozen)
     slot.icon:SetDesaturated(true)
     slot.icon:SetAlpha(0.8)
     if entry.hidden then
-      ShowHiddenCountdown(slot, entry.spellID)
+      ShowHiddenCountdown(slot, entry.spellID, entry.state, now)
     else
       slot.text:SetText(RosterDefensiveCell.FormatShort(entry.remain))
     end
@@ -619,7 +642,7 @@ local function ApplyDemoEstimateSlot(slot, entry)
   slot.estimateBar:Show()
 end
 
-local function ApplySlots(cell, resolved, playerKey)
+local function ApplySlots(cell, resolved, playerKey, now)
   local entries = resolved.entries
   local shown = math.min(#entries, MAX_SLOTS)
   for slotIndex = 1, MAX_SLOTS do
@@ -631,14 +654,20 @@ local function ApplySlots(cell, resolved, playerKey)
     end
     ResetSlot(slot, nextState, entry ~= nil and entry.hidden == true and nextState ~= "ready")
     if entry then
-      slot.icon:SetTexture(SpellTexture(entry.spellID))
+      -- The icon follows the spell; the 1 s repaint does not set it again.
+      -- A fallback icon (spell data not loaded yet) is asked again next time.
+      if slot.textureSpellID ~= entry.spellID then
+        local texture = SpellTexture(entry.spellID)
+        slot.icon:SetTexture(texture)
+        slot.textureSpellID = texture ~= FALLBACK_ICON and entry.spellID or nil
+      end
       slot.spellID = entry.spellID
       if resolved.mode == "estimate" and resolved.demo then
         ApplyDemoEstimateSlot(slot, entry)
       elseif resolved.mode == "estimate" then
         ApplyEstimateSlot(slot, entry, playerKey)
       else
-        ApplyExactSlot(slot, entry, resolved.frozen == true)
+        ApplyExactSlot(slot, entry, resolved.frozen == true, now)
       end
       slot:Show()
     else
@@ -674,7 +703,7 @@ function RosterDefensiveCell.ApplyRow(row, info, mainFrame, index, now)
   local playerKey = PlayerKey(info)
   local resolved = RosterDefensiveCell.ResolvePlayer(playerKey, now)
   cell.mode = resolved.mode
-  ApplySlots(cell, resolved, playerKey)
+  ApplySlots(cell, resolved, playerKey, now)
   rendered[row] = { info = info, mainFrame = mainFrame, index = index }
   cell:Show()
 end
@@ -723,7 +752,7 @@ function RosterDefensiveCell.RefreshAll(now)
       local playerKey = PlayerKey(entry.info)
       local resolved = RosterDefensiveCell.ResolvePlayer(playerKey, now)
       cell.mode = resolved.mode
-      ApplySlots(cell, resolved, playerKey)
+      ApplySlots(cell, resolved, playerKey, now)
     end
   end
 end

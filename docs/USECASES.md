@@ -646,12 +646,12 @@ Ziel: Der Spieler sieht im Key-Kampf, wie lange sein Ziel noch etwa lebt (Regel 
 
 Ziel: Der Spieler sieht im Key, welche Defensives und Externals der Gruppe bereit sind (Regeln 267 bis 269).
 
-Stand 2026-11-22: korrigiert nach Konzept (drei Stufen), nur offline geprueft, im echten Key noch nicht bestaetigt.
+Stand 2026-11-22: korrigiert nach Konzept (drei Stufen), nur offline geprueft, im echten Key noch nicht bestaetigt. Seit 2026-12-04 standardmaessig an (einmalige Umstellung aller Nutzer) bei Run-Fokus ist die Spalte ausgeblendet, der Sync laeuft weiter; die What's-new-Karte `defensives_column` stellt die Spalte einmal vor.
 
-1. Trigger: Keystart mit `defensiveTrackerEnabled`; Factory-Takt 1 s, eigene Casts, `DEF`-Sync der isiLive-Nutzer bis zur Chat-Sperre (ab Keystart), Sensor-Takt 0,5 s, `INSPECT_READY` fuer Talente, Keyende.
+1. Trigger: Keystart mit `defensiveTrackerEnabled` (Standard an, `DefensiveStore.IsFeatureEnabled`); Zelle und Schaetzung zusaetzlich nur bei ausgeschaltetem Run-Fokus (`IsDisplayEnabled`); Factory-Takt 1 s, eigene Casts, `DEF`-Sync der isiLive-Nutzer bis zur Chat-Sperre (ab Keystart), Sensor-Takt 0,5 s, `INSPECT_READY` fuer Talente, Keyende.
 2. Verarbeitung: eigener Zustand aus den `NeverSecret`-Feldern mit Blizzards Countdown, Sync-Stand bis zum Keystart als Startwert, danach unsichtbare Aura-Container je Slot-Spell (Externals auf allen fuenf Zielen, nur bei genau einem moeglichen Zaubernden), deren secret Antwort ueber `C_CurveUtil.EvaluateColorValueFromBoolean` als Byte in Fuellung und Zahlenstreifen laeuft.
 3. Output: 78-px-Zelle statt DPS mit bis zu fuenf Symbolen, Zahlen auf dem Symbol (RIO 46 px ohne "(+N)", Kick unveraendert): bereit hell, CD grau mit weissen Sekunden ("Xm" ab 100 s), aktiv blauer Rahmen mit Alpha-Puls, geschaetzt graublaue Sekunden und Fuellung, unklar "?", ohne Sensor-Client eingefroren gedimmt mit Uhr; Zeilen-Tooltip mit allen Defensives, Quelle und Alter.
-4. Erfolgskriterium: Ausserhalb des Keys, im Raid, im Run-Fokus und mit ausgeschaltetem Schalter bleibt die bisherige DPS-Darstellung; kein Sensorwert erreicht Lua-Logik; Container entstehen nur ausserhalb des Kampfs und unter dem Budget von 100; ohne freien Container zeigt nur der betroffene Slot "?".
+4. Erfolgskriterium: Ausserhalb des Keys, im Raid, mit eingeschaltetem Run-Fokus (dann keine Schaetzung, der `DEF`-Sync laeuft weiter; die Checkbox bleibt bedienbar und nennt den Grund) und mit ausgeschaltetem Schalter bleibt die bisherige DPS-Darstellung; kein Sensorwert erreicht Lua-Logik; Container entstehen nur ausserhalb des Kampfs und unter dem Budget von 100; ohne freien Container zeigt nur der betroffene Slot "?".
 5. Vorschau (Regel 270): `/isilive testall` bzw. `/isilive sim`, Reiter `Im Key`, Aktion C14 zeigt alle Zustaende samt Tooltip ohne Key und Gruppe aus einer eigenen Demo-Quelle; sie endet mit der Demo und aendert oder sendet nichts.
 
 ## Nichtfunktionale Regeln

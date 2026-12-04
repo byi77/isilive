@@ -282,6 +282,11 @@ function SettingsBehavior.BuildSection(canvas, yOffset, labels, config, controls
       if type(runFocus) == "table" and type(runFocus.Refresh) == "function" then
         runFocus.Refresh()
       end
+      -- The run focus switches the defensives column off and back on.
+      local defensives = addonTable.SettingsDefensives
+      if type(defensives) == "table" and type(defensives.OnRunFocusChanged) == "function" then
+        defensives.OnRunFocusChanged()
+      end
     end,
     "SETTINGS_RUN_FOCUS_ENABLED",
     DescriptionOptions(labels.SETTINGS_RUN_FOCUS_ENABLED_DESC or RUN_FOCUS_DESC_FALLBACK)

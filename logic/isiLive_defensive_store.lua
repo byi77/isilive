@@ -39,6 +39,36 @@ local VALID_STATES = { ready = true, cd = true, active = true }
 DefensiveStore.STALE_SECONDS = STALE_SECONDS
 DefensiveStore.MAX_REMAIN_SECONDS = MAX_REMAIN_SECONDS
 
+local function ResolveDB(db)
+  if type(db) == "table" then
+    return db
+  end
+  local saved = rawget(_G, "IsiLiveDB")
+  return type(saved) == "table" and saved or nil
+end
+
+--- True while the run focus (rule 248) is on: it hides the roster in a key,
+-- so the defensives column and the estimate behind it are off whatever the
+-- setting says (user decision 2026-12-04); the own tracker and the DEF sync
+-- keep running for the peers.
+function DefensiveStore.IsBlockedByRunFocus(db)
+  db = ResolveDB(db)
+  return db ~= nil and db.runFocusEnabled == true
+end
+
+--- The setting of the defensives feature (own tracker and DEF sync; rules
+-- 267-269): Pattern C, default on since 2026-12-04.
+function DefensiveStore.IsFeatureEnabled(db)
+  db = ResolveDB(db)
+  return db ~= nil and db.defensiveTrackerEnabled ~= false
+end
+
+--- The display part (column and estimate): the setting and no run focus.
+function DefensiveStore.IsDisplayEnabled(db)
+  db = ResolveDB(db)
+  return DefensiveStore.IsFeatureEnabled(db) and not DefensiveStore.IsBlockedByRunFocus(db)
+end
+
 local own = nil -- { entries, at }
 local ownKey = nil
 local peers = {} -- [playerKey] = { entries, receivedAt }

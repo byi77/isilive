@@ -34,6 +34,41 @@ WhatsNew.ENTRIES = {
       },
     },
   },
+  -- Defensives column on by default (user decision 2026-12-04, rules 267-269).
+  {
+    id = "defensives_column",
+    titleKey = "WHATS_NEW_DEFENSIVES_TITLE",
+    titleFallback = "Defensives column", -- i18n-ok
+    fields = {
+      {
+        labelKey = "WHATS_NEW_DEFENSIVES_WHAT_LABEL",
+        labelFallback = "New", -- i18n-ok
+        valueKey = "WHATS_NEW_DEFENSIVES_WHAT",
+        valueFallback = "In a key the Def column replaces DPS: " -- i18n-ok
+          .. "up to five defensives and externals per player.", -- i18n-ok
+      },
+      {
+        labelKey = "WHATS_NEW_DEFENSIVES_SHOW_LABEL",
+        labelFallback = "Reading", -- i18n-ok
+        valueKey = "WHATS_NEW_DEFENSIVES_SHOW",
+        valueFallback = "Bright = ready, grey with seconds = cooldown, blue frame = active. " -- i18n-ok
+          .. "Blue-grey = estimate for players without isiLive.", -- i18n-ok
+      },
+      {
+        labelKey = "WHATS_NEW_DEFENSIVES_RUN_FOCUS_LABEL",
+        labelFallback = "Run focus", -- i18n-ok
+        valueKey = "WHATS_NEW_DEFENSIVES_RUN_FOCUS",
+        valueFallback = "Hidden while run focus is on; your defensives are still shared. " -- i18n-ok
+          .. "Turn run focus off under Behavior to see the column.", -- i18n-ok
+      },
+      {
+        labelKey = "WHATS_NEW_DEFENSIVES_CHANGE_LABEL",
+        labelFallback = "Change", -- i18n-ok
+        valueKey = "WHATS_NEW_DEFENSIVES_CHANGE",
+        valueFallback = "Display > M+: Defensives column.", -- i18n-ok
+      },
+    },
+  },
 }
 
 -- Delay after PLAYER_LOGIN, so the card does not land in the loading burst.

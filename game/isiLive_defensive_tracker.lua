@@ -52,6 +52,11 @@ local function ResolveFunction(namespace, name)
   return type(fn) == "function" and fn or nil
 end
 
+-- Shared field reader for pcall (no closure per read).
+local function IndexField(object, key)
+  return object[key]
+end
+
 -- Calls `fn` under pcall; nil when it fails or answers a secret value.
 local function CallPlain(fn, ...)
   if type(fn) ~= "function" then
@@ -215,10 +220,8 @@ local function IsMaskedField(info, field)
   if type(info) ~= "table" then
     return false
   end
-  local ok, masked = pcall(function()
-    return IsSecretValue(info[field])
-  end)
-  return not ok or masked
+  local ok, value = pcall(IndexField, info, field)
+  return not ok or IsSecretValue(value)
 end
 
 -- The state of a masked cooldown from its NeverSecret fields, or nil. A

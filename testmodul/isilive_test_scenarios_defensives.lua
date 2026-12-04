@@ -419,11 +419,11 @@ end
 local function RegisterSettingsTests(test, ctx)
   local Assert = ctx.assert
 
-  test("Defensive tracker settings default off: nothing is tracked, stored or sent", function()
+  test("Defensive tracker switched off: nothing is tracked, stored or sent", function()
     local addon = ctx.load_modules({ "isiLive_db_schema.lua" })
     local db = {}
     addon.DBSchema.Sanitize(db)
-    Assert.Equal(db.defensiveTrackerEnabled, false, "schema default of the feature switch")
+    Assert.Equal(db.defensiveTrackerEnabled, true, "schema default of the feature switch (on since 2026-12-04)")
 
     Stress.WithKey(ctx, Fixture, function(session)
       session.messages = {}
@@ -436,7 +436,7 @@ local function RegisterSettingsTests(test, ctx)
       Assert.Equal(store.GetForPlayer("tester-realm", session.now).source, "none", "no own state")
       Receive(session, "DEF:33206,1,0")
       Assert.Equal(PeerView(session).source, "none", "a peer DEF is not stored with the feature off")
-    end, Prepare(nil))
+    end, Prepare(false))
   end)
 
   test("Defensive sync follows the main switch", function()
@@ -446,6 +446,26 @@ local function RegisterSettingsTests(test, ctx)
       Assert.True(#DefMessages(session) > 0, "the one switch shares the own state")
       Receive(session, "DEF:33206,1,0")
       Assert.Equal(PeerView(session).source, "sync", "and takes a peer's")
+    end, Prepare(true))
+  end)
+
+  test("Run focus hides the defensives column but the DEF sync keeps running", function()
+    Stress.WithKey(ctx, Fixture, function(session)
+      local cell = session.addon.RosterDefensiveCell
+      session.Advance(2)
+      Assert.True(cell.IsActive(), "the column is on in the key")
+      session.globals.IsiLiveDB.runFocusEnabled = true
+      session.addon.SettingsDefensives.OnRunFocusChanged()
+      Assert.False(cell.IsActive(), "run focus on: the column is off")
+      Assert.True(session.addon.DefensiveStore.IsFeatureEnabled(), "the feature itself stays on")
+      session.messages = {}
+      session.Advance(20)
+      Assert.True(#DefMessages(session) > 0, "the own state still goes out as DEF")
+      Receive(session, "DEF:33206,1,0")
+      Assert.Equal(PeerView(session).source, "sync", "and a peer's state is still stored")
+      session.globals.IsiLiveDB.runFocusEnabled = false
+      session.addon.SettingsDefensives.OnRunFocusChanged()
+      Assert.True(cell.IsActive(), "run focus off: the column is back")
     end, Prepare(true))
   end)
 end

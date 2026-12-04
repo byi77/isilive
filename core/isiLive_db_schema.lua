@@ -383,9 +383,13 @@ local SCHEMA = {
   liveRunKicksEnabled = { type = "boolean", default = true },
   -- Ready-check consumable check (rule 246), Pattern B.
   consumableCheckEnabled = { type = "boolean", default = false },
-  -- Defensive / external cooldowns of the group (rules 267-269), Pattern B:
-  -- one switch for the column, the DEF sync and the estimate (user 2026-11-22).
-  defensiveTrackerEnabled = { type = "boolean", default = false },
+  -- Defensive / external cooldowns of the group (rules 267-269), Pattern C:
+  -- one switch for the column, the DEF sync and the estimate (user 2026-11-22),
+  -- default on since 2026-12-04 (one-time switch below); effectively off while
+  -- runFocusEnabled is on (DefensiveStore.IsFeatureEnabled).
+  defensiveTrackerEnabled = { type = "boolean", default = true },
+  -- One-time switch of defensiveTrackerEnabled to on (MigrateDBSettings).
+  defensiveTrackerDefaultOnMigrated = { type = "boolean", default = false },
 
   -- Probe mode (logic/isiLive_probe_log.lua, rule 239): opt-in (Pattern B) and,
   -- unlike runtimeLogEnabled, kept across reloads.

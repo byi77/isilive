@@ -92,6 +92,18 @@ local function MigrateDBSettings(db)
   if db.lfgGroupBonusesEnabled == nil then
     db.lfgGroupBonusesEnabled = true
   end
+
+  -- Defensives column default on (user decision 2026-12-04). The schema pass
+  -- already stored the old default `false` for every user since 0.9.551, so
+  -- a nil check would miss them: switch everyone on once, then the player's
+  -- choice holds. Reads use Pattern A (`~= false`).
+  if db.defensiveTrackerEnabled == nil then
+    db.defensiveTrackerEnabled = true
+  end
+  if db.defensiveTrackerDefaultOnMigrated ~= true then
+    db.defensiveTrackerEnabled = true
+    db.defensiveTrackerDefaultOnMigrated = true
+  end
 end
 
 -- Pushes the stored values into LFGFlags, RosterUI, MobTooltip,

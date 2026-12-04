@@ -8,7 +8,9 @@ addonTable._FactoryInternal = FI
 --
 -- Connects the own tracker (game/isiLive_defensive_tracker.lua), the store
 -- (logic/isiLive_defensive_store.lua) and the DEF sync bucket (Sync.SendDef):
---   * runs only with `defensiveTrackerEnabled` (Pattern B), in the KEY
+--   * runs only with `defensiveTrackerEnabled` (Pattern C, default on since
+--     2026-12-04; DefensiveStore.IsFeatureEnabled); the run focus switches
+--     only the column and the estimate off (IsDisplayEnabled), in the KEY
 --     profile (rule 109) and never in a raid (rule 11); otherwise the ticker
 --     stops and the store is emptied
 --   * DEF follows the same switch (user 2026-11-22, one switch):
@@ -40,9 +42,22 @@ local function ReadDB()
   return type(db) == "table" and db or nil
 end
 
+-- Setting on (default on): own tracker and DEF sync (DefensiveStore.IsFeatureEnabled).
 local function IsTrackerEnabled()
-  local db = ReadDB()
-  return db ~= nil and db.defensiveTrackerEnabled == true
+  local store = addonTable.DefensiveStore
+  if type(store) ~= "table" or type(store.IsFeatureEnabled) ~= "function" then
+    return false
+  end
+  return store.IsFeatureEnabled(ReadDB())
+end
+
+-- Column and estimate: the setting and no run focus (DefensiveStore.IsDisplayEnabled).
+local function IsDisplayEnabled()
+  local store = addonTable.DefensiveStore
+  if type(store) ~= "table" or type(store.IsDisplayEnabled) ~= "function" then
+    return false
+  end
+  return store.IsDisplayEnabled(ReadDB())
 end
 
 local PARTY_UNITS = { "party1", "party2", "party3", "party4" }
@@ -186,7 +201,8 @@ local function InitializeFactoryDefensives(
     if not sensors then
       return
     end
-    if not sensors.IsSupported() then
+    -- The estimate only serves the column: off with the display (run focus).
+    if not IsDisplayEnabled() or not sensors.IsSupported() then
       sensors.Suspend()
       return
     end
