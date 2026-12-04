@@ -7,7 +7,7 @@ addonTable = addonTable or {}
 -- learned route that fits the run (game/isiLive_forces_pace.lua).
 --
 -- Median enemy-forces percentage at each boss kill of timed +12 to
--- +21 keys from public Warcraft Logs reports, as of 2026-11-26. Do not fill
+-- +21 keys from public Warcraft Logs reports, as of 2026-12-04. Do not fill
 -- this table from another addon: external route tables are not ours to
 -- redistribute.
 --
@@ -28,8 +28,8 @@ addonTable.ForcesSeed = {
       routes = {
         ["1-2-3-4"] = {
           order = { 1, 2, 3, 4 },
-          checkpoints = { 23.1, 65.4, 81.5, 100 },
-          leanScore = 270,
+          checkpoints = { 23.1, 65.4, 81.4, 100 },
+          leanScore = 269.9,
         },
       },
     },
@@ -37,8 +37,8 @@ addonTable.ForcesSeed = {
       routes = {
         ["1-2-3"] = {
           order = { 1, 2, 3 },
-          checkpoints = { 29.8, 74.8, 100 },
-          leanScore = 204.6,
+          checkpoints = { 29.9, 74.8, 100 },
+          leanScore = 204.7,
         },
       },
     },
@@ -46,8 +46,8 @@ addonTable.ForcesSeed = {
       routes = {
         ["1-2-3-4"] = {
           order = { 1, 2, 3, 4 },
-          checkpoints = { 42.3, 53.9, 66, 100 },
-          leanScore = 262.2,
+          checkpoints = { 42.1, 53.9, 66.1, 100 },
+          leanScore = 262.1,
         },
       },
     },
@@ -64,8 +64,8 @@ addonTable.ForcesSeed = {
       routes = {
         ["1-2-3"] = {
           order = { 1, 2, 3 },
-          checkpoints = { 21.8, 73.9, 100 },
-          leanScore = 195.7,
+          checkpoints = { 21.8, 74.3, 100 },
+          leanScore = 196.1,
         },
       },
     },
