@@ -3,7 +3,11 @@
 Full changelog in the repository:
 https://github.com/byi77/isilive/blob/main/docs/CHANGELOG.md
 
-Current version: `0.9.559`.
+Current version: `0.9.560`.
+
+Version 0.9.560: maintenance with no visible changes; the TTK diagnostics
+are saved only while the runtime log is on instead of in every fight, and a
+debug window bundles the admin tools.
 
 Version 0.9.559: the defensives column is on by default (still experimental,
 not yet verified in a real key); a one-time card after login explains how to
@@ -383,7 +387,7 @@ markers, and a Bloodlust lockout follow-up.
 
 Version 0.9.440: the Bloodlust timer and all Bloodlust alerts work inside keys again.
 
-<!-- highlights-reviewed-for: 0.9.559 -->
+<!-- highlights-reviewed-for: 0.9.560 -->
 
 Highlights:
 - **Defensives column, now on by default (experimental).** While a key runs
