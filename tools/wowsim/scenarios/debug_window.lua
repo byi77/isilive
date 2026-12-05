@@ -35,7 +35,7 @@ return {
     sim.Click("^Start$")
     sim.Wait(75)
     sim.Step("Perf window running")
-    sim.ExpectText("Messung 'test' läuft seit 1:1")
+    sim.ExpectText("Messung '%d%d%-%d%d_%d%d:%d%d:%d%d' läuft seit 1:1")
     sim.ExpectText("Stop drücken")
 
     sim.Click("^Stop$")

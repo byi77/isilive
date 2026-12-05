@@ -35,10 +35,10 @@ local HEADER_HEIGHT = 52
 local BANNER_HEIGHT = 56
 local FOOTER_HEIGHT = 40
 local REFRESH_SECONDS = 1
-local DEFAULT_PERF_NAME = "test"
+local PERF_NAME_FORMAT = "%m-%d_%H:%M:%S"
+local FALLBACK_PERF_NAME = "debug"
 
 DebugWindow.REFRESH_SECONDS = REFRESH_SECONDS
-DebugWindow.DEFAULT_PERF_NAME = DEFAULT_PERF_NAME
 
 local frame = nil
 local deps = nil
@@ -99,11 +99,12 @@ local function ProbeEnabled()
   return type(probeLog) == "table" and Call(probeLog.IsEnabled) == true
 end
 
+-- Start and Mark name the entry by its local time; the stored entry carries
+-- the instance and key context anyway (user decision 2026-12-05).
 local function PerfName()
-  local box = frame and frame.perfNameBox
-  local text = box and type(box.GetText) == "function" and box:GetText() or ""
-  text = tostring(text or ""):gsub("%s+", "-")
-  return text ~= "" and text or DEFAULT_PERF_NAME
+  local dateFn = rawget(_G, "date")
+  local stamp = type(dateFn) == "function" and Call(dateFn, PERF_NAME_FORMAT) or nil
+  return type(stamp) == "string" and stamp ~= "" and stamp or FALLBACK_PERF_NAME
 end
 
 local function ToggleAuto()
@@ -143,7 +144,6 @@ local SECTIONS = {
   {
     key = "perf",
     title = "Perf-Messung", -- i18n-ok: debug window
-    nameBox = true,
     status = function()
       local status = PerfStatus()
       if not status then
@@ -401,25 +401,6 @@ local function CreateButton(parent, label, onClick, role)
   return button
 end
 
--- Name of the next perf window or mark, at the right end of the title row.
-local function CreateNameBox(parent, top)
-  local caption = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  caption:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -(PADDING + 118), -top - 2)
-  caption:SetText("Name:") -- i18n-ok: debug window
-  local box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
-  box:SetSize(110, 18)
-  box:SetAutoFocus(false)
-  box:SetPoint("LEFT", caption, "RIGHT", 8, 0)
-  box:SetText(DEFAULT_PERF_NAME)
-  box:SetScript("OnEscapePressed", function(self)
-    self:ClearFocus()
-  end)
-  box:SetScript("OnEnterPressed", function(self)
-    self:ClearFocus()
-  end)
-  return box
-end
-
 local function CreateSection(window, section, top)
   local row = {}
   local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -436,10 +417,6 @@ local function CreateSection(window, section, top)
   status:SetPoint("TOPLEFT", window, "TOPLEFT", STATUS_X, -top - 2)
   status:SetJustifyH("LEFT")
   row.status = status
-
-  if section.nameBox then
-    window.perfNameBox = CreateNameBox(window, top)
-  end
 
   row.buttons = {}
   for index, spec in ipairs(section.buttons) do

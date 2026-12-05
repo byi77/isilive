@@ -483,8 +483,8 @@ write the dump back into the log.
 `/isilive debug on` (or `/il debug on`) opens a debug window with the
 administrative tools as buttons; `/isilive debug off` closes it and
 `/isilive debug` toggles it. Each section shows its current state: perf
-measurement (name, start, stop, mark, snapshot, automatic recording on/off,
-list, clear), runtime log (on/off, level, last 20, live, clear), probe mode,
+measurement (start, stop, mark, snapshot, automatic recording on/off, list,
+clear; entries are named by their start time), runtime log (on/off, level, last 20, live, clear), probe mode,
 queue debug, the Lua error log with the bug report, chat dumps (self test,
 season, teleport, Hearthstone, DPS, Bloodlust, bindings) and the test modes.
 Every button runs the same slash command you could type. A perf measurement

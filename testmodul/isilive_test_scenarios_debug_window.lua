@@ -51,7 +51,7 @@ return function(test, ctx)
   -- Builds the client stubs: a clock, a ticker log, a profiler and a reload
   -- counter. Returns the stubs and the shared session table.
   local function BuildClient()
-    local session = { now = 100, tickers = {}, reloads = 0, frames = {} }
+    local session = { now = 100, tickers = {}, reloads = 0, frames = {}, dateFormats = {} }
     local stubs = {
       SlashCmdList = {},
       UIParent = NewRegion(),
@@ -64,6 +64,10 @@ return function(test, ctx)
       end,
       GetTime = function()
         return session.now
+      end,
+      date = function(format)
+        session.dateFormats[format] = true
+        return "12-05_14:03:22"
       end,
       GetNumGroupMembers = function()
         return 5
@@ -140,18 +144,18 @@ return function(test, ctx)
         Assert.NotNil(window.sections[section.key], "section " .. section.key .. " is built")
       end
 
-      window.perfNameBox:SetText("defcd")
       Click(FindButton(window, "perf", "Start"))
       session.now = 175
       addon.DebugWindow.Refresh()
-      Assert.True(window.banner.text:find("Messung 'defcd' läuft seit 1:15", 1, true) ~= nil, "banner warns")
+      Assert.True(window.banner.text:find("Messung '12-05_14:03:22' läuft seit 1:15", 1, true) ~= nil, "banner warns")
       Assert.True(window.banner.text:find("Stop drücken", 1, true) ~= nil, "banner says to press Stop first")
       Assert.Equal(window.warningCount, 1, "one running measurement is one warning")
 
       Click(FindButton(window, "perf", "Stop"))
       local marks = _G.IsiLiveDB.perfMarks
       Assert.Equal(#marks, 1, "Stop stores the window through the real perf command")
-      Assert.Equal(marks[1].name, "defcd", "the stored window keeps the typed name")
+      Assert.Equal(marks[1].name, "12-05_14:03:22", "the window is named by its start time")
+      Assert.True(session.dateFormats["%m-%d_%H:%M:%S"], "month, day and time to the second")
       Assert.Equal(window.warningCount, 0, "after Stop nothing would be lost")
       Assert.True(window.sections.perf.status.text:find("1 gespeichert", 1, true) ~= nil, "status counts it")
     end)
@@ -168,7 +172,7 @@ return function(test, ctx)
       session.now = 130
       Click(window.saveReloadButton)
       Assert.Equal(#_G.IsiLiveDB.perfMarks, 1, "the running window is stored first")
-      Assert.Equal(_G.IsiLiveDB.perfMarks[1].name, "test", "the name box starts with the default name")
+      Assert.Equal(_G.IsiLiveDB.perfMarks[1].name, "12-05_14:03:22", "the stored window carries the timestamp")
       Assert.Equal(_G.IsiLiveDB.perfMarks[1].duration, 30, "the stored window covers the run")
       Assert.Equal(session.reloads, 1, "then the UI reloads")
     end)
