@@ -189,6 +189,7 @@ addonTable.TextsLocales.ruRU = {
   ADMIN_HEADER = "Команды администратора:",
   HELP_TESTALL = "  /isilive testall - Показать полный демонстрационный предпросмотр",
   HELP_SIM = "  /isilive sim - Показать или скрыть планшет симуляции",
+  HELP_DEBUG_WINDOW = "  /isilive debug [on|off] - Окно отладки: замер производительности, журналы, проба, дампы и тестовые режимы кнопками",
   HELP_DEBUG_NAMESPACE = "  /isilive debug <runtime|queue|errors|teleport|season|hearthstone> [команда ...] - Единое пространство отладки (старые псевдонимы по-прежнему работают)",
   HELP_TPTEST = "  /isilive tptest - Принудительно задать демо-цель телепортации",
   HELP_TPDEBUG = "  /isilive tpdebug - Показать отладочную информацию кнопки телепорта",

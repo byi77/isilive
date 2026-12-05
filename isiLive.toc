@@ -194,6 +194,7 @@ ui/isiLive_settings_sound.lua
 ui/isiLive_settings_sound_voice.lua
 ui/isiLive_settings_defensives.lua
 ui/isiLive_bug_report_window.lua
+ui/isiLive_debug_window.lua
 ui/isiLive_settings_support.lua
 ui/isiLive_settings_general.lua
 ui/isiLive_settings_sections.lua

@@ -290,6 +290,32 @@ function PerfProbe.IsAutoRunning()
   return auto ~= nil
 end
 
+--- Snapshot for the debug window (ui/isiLive_debug_window.lua): what runs
+-- and what a /reload would lose. Running windows live only in memory until
+-- they are stored by perf stop, perf auto or a mode change.
+function PerfProbe.GetStatus()
+  local getTime = rawget(_G, "GetTime")
+  local now = type(getTime) == "function" and getTime() or nil
+  local function Elapsed(window)
+    if not window or not now or not window.startTime then
+      return nil
+    end
+    return math.max(0, now - window.startTime)
+  end
+  local marks = GetDB() and GetMarks() or nil
+  return {
+    profiler = rawget(_G, "C_AddOnProfiler") ~= nil,
+    manualName = manualWindow and manualWindow.name or nil,
+    manualElapsed = Elapsed(manualWindow),
+    manualSamples = manualWindow and manualWindow.count or nil,
+    autoEnabled = PerfProbe.IsAutoEnabled(),
+    autoRunning = auto ~= nil,
+    autoMode = auto and auto.mode or nil,
+    autoElapsed = auto and Elapsed(auto.window) or nil,
+    marks = marks and #marks or 0,
+  }
+end
+
 function PerfProbe.IsDevToolsEnabled()
   local db = GetDB()
   return db ~= nil and db.devTools == true
@@ -368,7 +394,9 @@ local function StartManualWindow(ctx, name)
       SampleWindow(window)
     end)
   end
-  ctx.printNoLogFn("perf: window '" .. name .. "' started, end with /isilive perf stop")
+  ctx.printNoLogFn(
+    "perf: window '" .. name .. "' started, end with /isilive perf stop (before /reload or logout, else it is lost)"
+  )
 end
 
 local function HandleAutoVerb(ctx, arg)

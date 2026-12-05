@@ -189,6 +189,7 @@ addonTable.TextsLocales.frFR = {
   ADMIN_HEADER = "Commandes admin :",
   HELP_TESTALL = "  /isilive testall - Apercu complet factice",
   HELP_SIM = "  /isilive sim - Affiche/masque la tablette de simulation",
+  HELP_DEBUG_WINDOW = "  /isilive debug [on|off] - Fenêtre de débogage : mesure de perf, journaux, sonde, dumps et modes test en boutons",
   HELP_DEBUG_NAMESPACE = "  /isilive debug <runtime|queue|errors|teleport|season|hearthstone> [verbe ...] - Espace de débogage unifié (les anciens alias fonctionnent toujours)",
   HELP_TPTEST = "  /isilive tptest - Forcer une cible de teleportation factice",
   HELP_TPDEBUG = "  /isilive tpdebug - Afficher les infos de debogage du bouton de teleportation",

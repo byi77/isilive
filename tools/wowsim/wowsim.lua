@@ -860,7 +860,10 @@ function sim.Click(pattern, name)
   if not target then
     for _, obj in ipairs(engine.all) do
       if obj._isFrame and obj.GetText and obj:IsVisible() then
-        local text = obj._fontString and obj._fontString._text
+        -- isiLive flat action buttons (UICommon.CreateActionButton) carry
+        -- their label in _flatLabel instead of the button font string.
+        local label = obj._fontString or (type(obj._flatLabel) == "table" and obj._flatLabel) or nil
+        local text = label and label._text
         if text and engine.StripEscapes(text):find(pattern) then
           target = obj
           break

@@ -189,6 +189,7 @@ addonTable.TextsLocales.deDE = {
   ADMIN_HEADER = "Admin-Befehle:",
   HELP_TESTALL = "  /isilive testall - Vollständige Dummy-Vorschau",
   HELP_SIM = "  /isilive sim - Demo-Simulations-Tablet umschalten",
+  HELP_DEBUG_WINDOW = "  /isilive debug [on|off] - Debug-Fenster: Perf-Messung, Logs, Probe, Dumps und Testmodi als Buttons",
   HELP_DEBUG_NAMESPACE = "  /isilive debug <runtime|queue|errors|teleport|season|hearthstone> [verb ...] - Einheitlicher Debug-Namespace (alte Kurzbefehle unten funktionieren weiterhin)",
   HELP_TPTEST = "  /isilive tptest - Dummy-Teleportziel setzen",
   HELP_TPDEBUG = "  /isilive tpdebug - Teleport-Button Debug anzeigen",

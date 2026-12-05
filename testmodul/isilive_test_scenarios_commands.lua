@@ -8,6 +8,7 @@ local function BuildCommandLocale()
     ADMIN_HEADER = "Admin commands:",
     HELP_TESTALL = "/isilive testall",
     HELP_SIM = "/isilive sim",
+    HELP_DEBUG_WINDOW = "/isilive debug on|off",
     HELP_DEBUG_NAMESPACE = "/isilive debug <topic>",
     HELP_TPTEST = "/isilive tptest",
     HELP_TPDEBUG = "/isilive tpdebug",
@@ -742,6 +743,7 @@ local function RegisterCommandExtendedTests(test, Assert, WithGlobals, LoadAddon
       "Admin commands:",
       "/isilive testall",
       "/isilive sim",
+      "/isilive debug on|off",
       "/isilive debug <topic>",
       "/isilive log",
       "/isilive qdebug",
@@ -1254,9 +1256,14 @@ local function RegisterCommandDebugNamespaceTests(test, Assert, WithGlobals, Loa
     Assert.True(foundUsage, "unknown topic must also print the usage line")
   end)
 
-  test("Commands bare debug with no topic prints the usage line", function()
+  test("Commands bare debug without the debug window says so and prints the usage line", function()
     local state = BuildCommandExecutor(WithGlobals, LoadAddonModules)
     state._execute("debug")
+    local unavailable = false
+    for _, msg in ipairs(state.prints) do
+      unavailable = unavailable or msg:find("Debug window unavailable", 1, true) ~= nil
+    end
+    Assert.True(unavailable, "bare debug toggles the window, here it is missing")
     Assert.NotNil(
       state.prints[#state.prints]:find("Usage: /isilive debug", 1, true),
       "bare debug must print the usage line"

@@ -26,6 +26,7 @@ local scenarioFiles = {
   "testmodul/isilive_test_scenarios_chat_history.lua",
   "testmodul/isilive_test_scenarios_wago_stats.lua",
   "testmodul/isilive_test_scenarios_bug_report.lua",
+  "testmodul/isilive_test_scenarios_debug_window.lua",
   "testmodul/isilive_test_scenarios_season_workflows.lua",
   "testmodul/isilive_test_scenarios_teleport.lua",
   "testmodul/isilive_test_scenarios_teleport_ui.lua",

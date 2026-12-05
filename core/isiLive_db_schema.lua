@@ -392,7 +392,7 @@ local SCHEMA = {
   defensiveTrackerDefaultOnMigrated = { type = "boolean", default = false },
 
   -- Probe mode (logic/isiLive_probe_log.lua, rule 239): opt-in (Pattern B) and,
-  -- unlike runtimeLogEnabled, kept across reloads.
+  -- like runtimeLogEnabled, reset to off on every load (ADDON_LOADED).
   probeLogEnabled = { type = "boolean", default = false },
 
   -- Sound cues.

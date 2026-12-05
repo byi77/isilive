@@ -158,6 +158,7 @@ local ADMIN_HELP_KEYS = {
   "ADMIN_HEADER",
   "HELP_TESTALL",
   "HELP_SIM",
+  "HELP_DEBUG_WINDOW",
   "HELP_DEBUG_NAMESPACE",
   "HELP_LOG",
   "HELP_QDEBUG",
@@ -431,9 +432,44 @@ local DEBUG_TOPIC_ALIAS = {
   hearthstone = "hearthdump",
 }
 
-local DEBUG_NAMESPACE_USAGE = "Usage: /isilive debug <runtime|queue|errors|teleport|season|hearthstone> [verb ...]"
+local DEBUG_NAMESPACE_USAGE =
+  "Usage: /isilive debug [on|off] | debug <runtime|queue|errors|teleport|season|hearthstone> [verb ...]"
+
+-- Forward declaration: the debug window runs its buttons through the
+-- dispatcher defined further down.
+local ExecuteSlashCommand
+
+-- /isilive debug [on|off] (rule 272): opens, closes or toggles the debug
+-- window (ui/isiLive_debug_window.lua).
+local DEBUG_WINDOW_VERBS = { [""] = "toggle", on = "show", off = "hide", window = "toggle" }
+
+local function HandleDebugWindowCommand(ctx, verb)
+  local debugWindow = addonTable.DebugWindow
+  if type(debugWindow) ~= "table" then
+    ctx.printFn("Debug window unavailable.")
+    ctx.printFn(DEBUG_NAMESPACE_USAGE)
+    return
+  end
+  local windowDeps = setmetatable({
+    run = function(command)
+      ExecuteSlashCommand(ctx, command)
+    end,
+  }, { __index = ctx })
+  if verb == "hide" then
+    debugWindow.Hide()
+  elseif verb == "show" then
+    debugWindow.Show(windowDeps)
+  else
+    debugWindow.Toggle(windowDeps)
+  end
+end
 
 local function HandleDebugNamespaceCommand(ctx, cmd)
+  local windowVerb = DEBUG_WINDOW_VERBS[TrimWhitespace(cmd:sub(#"debug" + 1))]
+  if windowVerb then
+    HandleDebugWindowCommand(ctx, windowVerb)
+    return
+  end
   local topic, rest = cmd:match("^debug%s+(%S+)%s*(.-)%s*$")
   if not topic then
     ctx.printFn(DEBUG_NAMESPACE_USAGE)
@@ -710,7 +746,7 @@ local function TryHandleUtilityCommands(ctx, cmd)
   return false
 end
 
-local function ExecuteSlashCommand(ctx, msg)
+function ExecuteSlashCommand(ctx, msg)
   local L = ctx.getL() or {}
   local state = ctx.getState() or {}
   local cmd = string.lower(TrimWhitespace(msg))

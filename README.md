@@ -478,14 +478,29 @@ at 1500 entries, keep readable UTF-8 player and realm names, and filtered
 tails search the complete retained buffer. Dumping a log with `tail` does not
 write the dump back into the log.
 
+### Debug window
+
+`/isilive debug on` (or `/il debug on`) opens a debug window with the
+administrative tools as buttons; `/isilive debug off` closes it and
+`/isilive debug` toggles it. Each section shows its current state: perf
+measurement (name, start, stop, mark, snapshot, automatic recording on/off,
+list, clear), runtime log (on/off, level, last 20, live, clear), probe mode,
+queue debug, the Lua error log with the bug report, chat dumps (self test,
+season, teleport, Hearthstone, DPS, Bloodlust, bindings) and the test modes.
+Every button runs the same slash command you could type. A perf measurement
+is only stored on Stop (the automatic recording on Snapshot or a mode change):
+while one runs, the window warns that a `/reload` or logout loses it, and
+**Speichern + Reload** stores it first and then reloads. The window is
+labelled in German and, like the logs, is closed again after a reload.
+
 ### Probe mode (diagnostics)
 
 `/isilive probe` (or `on` / `off` / `status`; without an argument it toggles)
 switches on an opt-in probe mode that records read-only in-game API checks
 into the runtime log, so nothing has to be typed as `/run` lines. The switch
 is also in the configuration window under **Administrative → Probe mode**. It
-is off by default and, unlike the runtime-log switch, stays on across reloads
-until you turn it off.
+is off by default and, like the runtime log, is switched off again on every
+login and reload, so turn it on for each session you want to record.
 
 Probe lines start with `[PROBE] event=...` and land in the same ring buffer as
 the runtime log (`IsiLiveDB.runtimeLog` in

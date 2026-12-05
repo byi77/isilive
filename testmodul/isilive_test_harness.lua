@@ -139,6 +139,7 @@ local FILE_PATHS = {
   ["isiLive_settings_defensives.lua"] = "ui/isiLive_settings_defensives.lua",
   ["isiLive_settings_support.lua"] = "ui/isiLive_settings_support.lua",
   ["isiLive_bug_report_window.lua"] = "ui/isiLive_bug_report_window.lua",
+  ["isiLive_debug_window.lua"] = "ui/isiLive_debug_window.lua",
   ["isiLive_settings_general.lua"] = "ui/isiLive_settings_general.lua",
   ["isiLive_settings_sections.lua"] = "ui/isiLive_settings_sections.lua",
   ["isiLive_config_window.lua"] = "ui/isiLive_config_window.lua",

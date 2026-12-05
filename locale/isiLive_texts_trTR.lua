@@ -189,6 +189,7 @@ addonTable.TextsLocales.trTR = {
   ADMIN_HEADER = "Yönetici komutları:",
   HELP_TESTALL = "  /isilive testall - Tam kukla onizleme",
   HELP_SIM = "  /isilive sim - Simülasyon tabletini gösterir veya gizler",
+  HELP_DEBUG_WINDOW = "  /isilive debug [on|off] - Hata ayıklama penceresi: perf ölçümü, günlükler, sonda, dökümler ve test modları düğme olarak",
   HELP_DEBUG_NAMESPACE = "  /isilive debug <runtime|queue|errors|teleport|season|hearthstone> [komut ...] - Birleşik hata ayıklama alanı (eski takma adlar hâlâ çalışır)",
   HELP_TPTEST = "  /isilive tptest - Kukla isinlanma hedefi zorla",
   HELP_TPDEBUG = "  /isilive tpdebug - Isinlanma dugmesi hata ayiklama bilgisi",
