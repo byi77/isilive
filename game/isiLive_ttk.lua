@@ -395,13 +395,21 @@ local function ShowDisplays(hasValue, value, pending)
   return accepted
 end
 
--- Always-on diagnostics for the test phase: the last DEBUG_MAX state changes
--- in IsiLiveDB.ttkDebug (unknown fields survive the schema sanitizer), so a
--- run can be read back even with the runtime log off.
+-- Diagnostics while the runtime log is on (level normal): the last DEBUG_MAX
+-- state changes in IsiLiveDB.ttkDebug (unknown fields survive the schema
+-- sanitizer), so a run can be read back from the SavedVariables. With the
+-- log off nothing is built or stored (the log is off after every load).
 local DEBUG_MAX = 60
 local counters = { updates = 0, health = 0, plateEvents = 0 }
 
+local function IsTraceOn()
+  return traceActive ~= nil and traceActive() == true
+end
+
 function DebugNote(message)
+  if not IsTraceOn() then
+    return
+  end
   local db = GetDB()
   if not db then
     return
@@ -419,7 +427,7 @@ function DebugNote(message)
 end
 
 local function Trace(reason, accepted, evaluated)
-  if traceCount >= TRACE_MAX_PER_FIGHT then
+  if traceCount >= TRACE_MAX_PER_FIGHT or not IsTraceOn() then
     return
   end
   -- Diagnostics must not trigger a nameplate scan for an excluded display.
@@ -446,7 +454,7 @@ local function Trace(reason, accepted, evaluated)
     tostring(testMode)
   )
   DebugNote(line)
-  if traceFn and (not traceActive or traceActive() == true) then
+  if traceFn then
     traceFn(function()
       return line
     end)

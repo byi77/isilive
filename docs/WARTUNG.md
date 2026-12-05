@@ -573,8 +573,8 @@ Der TTK (Regel 209, `game/isiLive_ttk.lua`) hat keine Saisondaten, haengt aber v
 Pruefen ohne Key, an der Trainingspuppe:
 
 1. `/isilive ttktest` einschalten. Ohne Kampf muss in der Lebensleiste des Ziels ein Beispielwert stehen, im Kampf die Schaetzung; das Testpanel in der Bildschirmmitte zeigt Uhr, Trefferzeit, Ziel-Token, Zustand und ob die Auswertung gelang.
-2. Steht im Panel „Auswertung: nein“ oder bleibt die Zahl leer: `IsiLiveDB.ttkDebug` in den SavedVariables lesen. Das Protokoll laeuft immer (auch bei ausgeschaltetem Runtime-Log), haelt die letzten 60 Zustandswechsel und nennt einmal pro Kampf den fehlgeschlagenen Schritt der Curve-Auswertung (anlegen, fuellen, auswerten).
-3. Danach einen Key: `[TTK]`-Zeilen im Runtime-Log bzw. `ttkDebug` muessen `evaluated=true` zeigen.
+2. Steht im Panel „Auswertung: nein“ oder bleibt die Zahl leer: vorher `/isilive log on`, dann `IsiLiveDB.ttkDebug` in den SavedVariables lesen. Das Protokoll laeuft nur bei eingeschaltetem Runtime-Log (nach jedem Laden aus), haelt die letzten 60 Zustandswechsel und nennt einmal pro Kampf den fehlgeschlagenen Schritt der Curve-Auswertung (anlegen, fuellen, auswerten).
+3. Danach einen Key mit `/isilive log on`: `[TTK]`-Zeilen im Runtime-Log bzw. `ttkDebug` muessen `evaluated=true` zeigen.
 
 Springt das Zeit-Tempo-Badge im Key, mit `/isilive log on` einen Key aufnehmen und die `[TIMEPACE]`-Zeilen lesen: `whole`, `rolling` und `curve` zeigen, welche Schaetzung springt, `mode` ob die eigene Referenz (ohne Daempfung) oder der Median gilt, `reason=verdict` jeden Wechsel des angezeigten Worts.
 

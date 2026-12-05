@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Change (TTK, rule 209): the TTK diagnostics in `IsiLiveDB.ttkDebug` follow the runtime log (`/isilive log on`, level normal) instead of running for every player; with the log off (the default after every load) no diagnostic line is built or saved. The TTK display itself is unchanged.
 - New (debug, rule 272): `/isilive debug on` (also `/il debug on`) opens a debug window with all admin tools as buttons: perf measurement (name, start, stop, mark, snapshot, auto on/off, list, clear), runtime log, probe mode, queue debug, error log and bug report, chat dumps (selftest, season, teleport, hearthstone, DPS, BL, bindings) and the test modes; `/isilive debug off` closes it, `/isilive debug` toggles. Every button runs the existing slash command.
 - New (debug): while a perf measurement or the auto recording runs, the window warns that a `/reload` or logout before Stop or Snapshot loses it; "Speichern + Reload" stores both and then reloads. `/isilive perf start` says the same in the chat.
 - Tools: new wowsim scenario `debug_window`; `sim.Click` also finds isiLive flat buttons by their label.

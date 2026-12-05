@@ -654,12 +654,18 @@ local function RegisterRecoveryTests(test, Assert, WithGlobals, LoadAddonModules
     end
     WithGlobals(env.globals, function()
       local addon, Fire, Tick, frame = Setup(env, LoadAddonModules)
+      -- Runtime log on, so the diagnostics are recorded and the raid check
+      -- below proves that raid events add none.
+      addon.TTK.SetTraceLogger(function() end, function()
+        return true
+      end)
       local text = NewDisplayText()
       addon.TTK.RegisterDisplay(text, { format = "%.0f" })
       Fire("PLAYER_REGEN_DISABLED")
       env.now = 120
       Tick()
       Assert.Equal(text._text, "20", "precondition: a key fight shows TTK")
+      Assert.True(#env.db.ttkDebug > 0, "precondition: diagnostics are recorded while the log is on")
       env.inRaid = true
       Fire("GROUP_ROSTER_UPDATE")
       local debugCount = #env.db.ttkDebug
@@ -683,6 +689,42 @@ local function RegisterRecoveryTests(test, Assert, WithGlobals, LoadAddonModules
       Fire("GROUP_ROSTER_UPDATE")
       Assert.Equal(#env.tickers, 2, "raid return restores work for a verified ongoing key fight")
       Assert.True(frame._events.UNIT_HEALTH, "raid return restores health listening")
+    end)
+  end)
+
+  test("TTK diagnostics follow the runtime log and stay off by default", function()
+    local env = BuildEnv()
+    WithGlobals(env.globals, function()
+      local addon, Fire, Tick = Setup(env, LoadAddonModules)
+      local logOn = false
+      local traced = 0
+      addon.TTK.SetTraceLogger(function()
+        traced = traced + 1
+      end, function()
+        return logOn
+      end)
+      local text = NewDisplayText()
+      addon.TTK.RegisterDisplay(text, { format = "%.0f" })
+      Fire("PLAYER_REGEN_DISABLED")
+      env.now = 120
+      Tick()
+      Fire("PLAYER_REGEN_ENABLED")
+      Assert.Equal(text._text, "", "precondition: the fight ran and ended")
+      Assert.Nil(env.db.ttkDebug, "log off: nothing is stored in IsiLiveDB.ttkDebug")
+      Assert.Equal(traced, 0, "log off: nothing goes to the runtime log")
+      logOn = true
+      Fire("PLAYER_REGEN_DISABLED")
+      env.now = 240
+      Tick()
+      Fire("PLAYER_REGEN_ENABLED")
+      local stored = env.db.ttkDebug and #env.db.ttkDebug or 0
+      Assert.True(stored > 0, "log on: the fight is recorded in IsiLiveDB.ttkDebug")
+      Assert.True(traced > 0, "log on: the reason trace reaches the runtime log")
+      logOn = false
+      Fire("PLAYER_REGEN_DISABLED")
+      Tick()
+      Fire("PLAYER_REGEN_ENABLED")
+      Assert.Equal(#env.db.ttkDebug, stored, "log off again: no further entries")
     end)
   end)
 

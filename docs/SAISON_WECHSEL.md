@@ -354,7 +354,7 @@ Pause nachgewiesen werden.
   MDT-abhaengige Mob-Anzeigen pruefen.
 - [ ] TTK pruefen: `/isilive ttktest` an der Trainingspuppe (Zahl in der
   Lebensleiste, Testpanel `Auswertung: ok`), danach im ersten Key der neuen
-  Season `evaluated=true` in `IsiLiveDB.ttkDebug`. Fuer Bosse, Minibosse und
+  Season mit `/isilive log on` `evaluated=true` in `IsiLiveDB.ttkDebug`. Fuer Bosse, Minibosse und
   Caster der neuen Dungeons an echten Packs kontrollieren, dass der Filter
   „nur wichtige Gegner“ sie erkennt. Der TTK hat keine Saisondaten; Details und
   Fehlersuche stehen in `docs/WARTUNG.md` Abschnitt 3.15.
