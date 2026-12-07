@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Change (What's new, rule 256): the What's new card has a new look: the feature icon beside the headline with "That's new since last time" below it, the isiLive version in the eyebrow, one framed tile per point (icon, blue title, description) and a "Got it!" button that closes the card. The defensives tiles have clearer titles (Defensives at a glance, How to read it, With run focus on, Turn it on or off). All five languages.
+- New (demo, rule 256): simulator action F8 "What's new card" (Interface tab) shows the newest card as after login without marking it seen; a second click closes it.
+- Tools: new wowsim scenario `whats_new` (deDE) checks the card and its confirm button.
+
 ## 2026-12-05 - Version 0.9.560 (patch)
 
 - Change (TTK, rule 209): the TTK diagnostics in `IsiLiveDB.ttkDebug` follow the runtime log (`/isilive log on`, level normal) instead of running for every player; with the log off (the default after every load) no diagnostic line is built or saved. The TTK display itself is unchanged.

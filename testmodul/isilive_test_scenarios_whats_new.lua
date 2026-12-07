@@ -65,6 +65,42 @@ local function Pump(session, seconds)
   end
 end
 
+-- The simulation tablet and the DB schema are not part of the default fixture.
+local FixtureWithTablet = {
+  buildGlobals = Fixture.buildGlobals,
+  moduleFiles = function()
+    local files = Fixture.moduleFiles()
+    table.insert(files, 1, "isiLive_simulation_tablet.lua")
+    table.insert(files, 1, "isiLive_db_schema.lua")
+    return files
+  end,
+}
+
+-- Clicks a tablet action through its tab and its real button.
+local function ClickTabletAction(session, id)
+  local tablet = assert(session.runtime.simulationTabletController, "the tablet is open")
+  local category
+  for _, action in ipairs(tablet.actions) do
+    if action.id == id then
+      category = action.category or action.kind
+    end
+  end
+  assert(category, "the tablet offers " .. id)
+  for _, tab in ipairs(tablet.tabButtons) do
+    if tab._isiLiveCategory == category then
+      tab:GetScript("OnClick")(tab)
+    end
+  end
+  local button
+  for _, candidate in ipairs(tablet.buttons) do
+    if candidate._isiLiveAction and candidate._isiLiveAction.id == id then
+      button = candidate
+    end
+  end
+  assert(button, "the tablet shows a button for " .. id)
+  button:GetScript("OnClick")(button)
+end
+
 local function SeenBefore(id)
   return function(globals)
     globals.IsiLiveDB.whatsNewSeen = id
@@ -92,6 +128,58 @@ return function(test, ctx)
       local _, valueSize = value:GetFont()
       Assert.True(valueSize < labelSize, "description values use the smaller compact font")
       Assert.Equal(db.whatsNewSeen, WhatsNew.GetLatest().id, "the shown card is marked seen")
+    end)
+  end)
+
+  test("WhatsNew card shows hero, feature tiles and a confirm button that closes it", function()
+    Stress.WithParty(ctx, Fixture, function(session)
+      local WhatsNew = session.addon.WhatsNew
+      local entry = WhatsNew.GetLatest()
+      local options = WhatsNew.BuildNoticeOptions(entry, nil, "1.2.3")
+      Assert.Equal(options.heroIcon, entry.icon, "the hero shows the entry icon")
+      Assert.Equal(options.eyebrow, "What's new · 1.2.3", "the version follows the eyebrow")
+      Assert.Equal(#options.features, #entry.fields, "one tile per field")
+      for index, feature in ipairs(options.features) do
+        Assert.Equal(feature.icon, entry.fields[index].icon or entry.icon, "each tile has an icon")
+        Assert.Equal(feature.title, entry.fields[index].labelFallback, "the label is the tile title")
+      end
+
+      session.Advance(WhatsNew.LOGIN_DELAY_SECONDS)
+      local notice = session.runtime.centerNotice
+      Assert.True(notice.IsActive() == true, "the card is open")
+      Assert.True(ShownTexts(session)["Here is what changed since last time."] == true, "the subtitle is shown")
+      local confirm = nil
+      for _, frame in ipairs(session.frames) do
+        local label = frame._flatLabel
+        if label and label:GetText() == "Got it!" then
+          confirm = frame
+        end
+      end
+      Assert.NotNil(confirm, "the card has the confirm button")
+      confirm:GetScript("OnClick")(confirm)
+      Assert.False(notice.IsActive() == true, "the confirm button closes the card")
+    end)
+  end)
+
+  test("Simulation tablet F8 shows the what's new card without marking it seen and closes it again", function()
+    Stress.WithParty(ctx, FixtureWithTablet, function(session)
+      local WhatsNew = session.addon.WhatsNew
+      local entry = WhatsNew.GetLatest()
+      local db = session.globals.IsiLiveDB
+      local notice = session.runtime.centerNotice
+      -- The login card shows once and is closed before the demo starts.
+      session.Advance(WhatsNew.LOGIN_DELAY_SECONDS + 1)
+      notice.SetVisible(false)
+      local seenBefore = db.whatsNewSeen
+      session.globals.SlashCmdList.ISILIVE("testall")
+      session.Advance(1)
+      ClickTabletAction(session, "F8")
+      Assert.True(notice.IsActive() == true, "F8 opens the card")
+      Assert.True(ShownTexts(session)[entry.titleFallback] == true, "with the newest entry")
+      Assert.True(ShownTexts(session)["Got it!"] == true, "and its confirm button")
+      Assert.Equal(db.whatsNewSeen, seenBefore, "the preview leaves the seen ID alone")
+      ClickTabletAction(session, "F8")
+      Assert.False(notice.IsActive() == true, "a second click closes it")
     end)
   end)
 

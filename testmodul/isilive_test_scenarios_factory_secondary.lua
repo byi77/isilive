@@ -1216,7 +1216,7 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
       )
       state.ctx.RefreshSimulationTabletDock()
       local actions = state.simulationTabletOpts.getActions()
-      -- 36 fixed actions plus one button per language and per font choice of
+      -- 37 fixed actions plus one button per language and per font choice of
       -- the modules this harness loads.
       local generated, fixed = 0, 0
       for _, action in ipairs(actions) do
@@ -1226,7 +1226,7 @@ local function RegisterTestModeDemoDataTests(test, Assert, WithGlobals, LoadAddo
           fixed = fixed + 1
         end
       end
-      Assert.Equal(fixed, 36, "simulation tablet must expose the full action palette")
+      Assert.Equal(fixed, 37, "simulation tablet must expose the full action palette")
       local languages = state.ctx.addonTable.Languages
       local common = state.ctx.addonTable.UICommon
       Assert.Equal(

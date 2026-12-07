@@ -1,4 +1,4 @@
-local _, addonTable = ...
+local addonName, addonTable = ...
 addonTable = addonTable or {}
 
 -- What's new (rule 256): one center notice card for the newest feature,
@@ -9,6 +9,10 @@ addonTable = addonTable or {}
 -- Adding a feature notice: append an entry to WhatsNew.ENTRIES with a new,
 -- unique `id` and its locale keys (all five languages). Only the last entry
 -- is ever shown; older entries stay for the record and are never re-shown.
+--
+-- The card shows the entry's `icon` beside its title and one tile per field:
+-- the field's `icon` (else the entry icon), its label as the tile title and
+-- its value as the description. A confirm button closes the card.
 local WhatsNew = {}
 addonTable.WhatsNew = WhatsNew
 
@@ -17,16 +21,19 @@ addonTable.WhatsNew = WhatsNew
 WhatsNew.ENTRIES = {
   {
     id = "voice_announcements",
+    icon = "Interface\\Icons\\Spell_Holy_Silence",
     titleKey = "WHATS_NEW_VOICE_TITLE",
     titleFallback = "Voice announcements", -- i18n-ok
     fields = {
       {
+        icon = "Interface\\Icons\\INV_Misc_Horn_01",
         labelKey = "WHATS_NEW_VOICE_WHAT_LABEL",
         labelFallback = "What", -- i18n-ok
         valueKey = "WHATS_NEW_VOICE_WHAT",
         valueFallback = "Alerts now speak instead of playing an effect.", -- i18n-ok
       },
       {
+        icon = "Interface\\Icons\\INV_Misc_Gear_01",
         labelKey = "WHATS_NEW_VOICE_CHANGE_LABEL",
         labelFallback = "Change", -- i18n-ok
         valueKey = "WHATS_NEW_VOICE_CHANGE",
@@ -37,33 +44,38 @@ WhatsNew.ENTRIES = {
   -- Defensives column on by default (user decision 2026-12-04, rules 267-269).
   {
     id = "defensives_column",
+    icon = "Interface\\Icons\\Ability_Warrior_ShieldWall",
     titleKey = "WHATS_NEW_DEFENSIVES_TITLE",
     titleFallback = "Defensives column", -- i18n-ok
     fields = {
       {
+        icon = "Interface\\Icons\\INV_Shield_06",
         labelKey = "WHATS_NEW_DEFENSIVES_WHAT_LABEL",
-        labelFallback = "New", -- i18n-ok
+        labelFallback = "Defensives at a glance", -- i18n-ok
         valueKey = "WHATS_NEW_DEFENSIVES_WHAT",
         valueFallback = "In a key the Def column replaces DPS: " -- i18n-ok
           .. "up to five defensives and externals per player.", -- i18n-ok
       },
       {
+        icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
         labelKey = "WHATS_NEW_DEFENSIVES_SHOW_LABEL",
-        labelFallback = "Reading", -- i18n-ok
+        labelFallback = "How to read it", -- i18n-ok
         valueKey = "WHATS_NEW_DEFENSIVES_SHOW",
         valueFallback = "Bright = ready, grey with seconds = cooldown, blue frame = active. " -- i18n-ok
           .. "Blue-grey = estimate for players without isiLive.", -- i18n-ok
       },
       {
+        icon = "Interface\\Icons\\Ability_Hunter_SniperShot",
         labelKey = "WHATS_NEW_DEFENSIVES_RUN_FOCUS_LABEL",
-        labelFallback = "Run focus", -- i18n-ok
+        labelFallback = "With run focus on", -- i18n-ok
         valueKey = "WHATS_NEW_DEFENSIVES_RUN_FOCUS",
         valueFallback = "Hidden while run focus is on; your defensives are still shared. " -- i18n-ok
           .. "Turn run focus off under Behavior to see the column.", -- i18n-ok
       },
       {
+        icon = "Interface\\Icons\\INV_Misc_Gear_01",
         labelKey = "WHATS_NEW_DEFENSIVES_CHANGE_LABEL",
-        labelFallback = "Change", -- i18n-ok
+        labelFallback = "Turn it on or off", -- i18n-ok
         valueKey = "WHATS_NEW_DEFENSIVES_CHANGE",
         valueFallback = "Display > M+: Defensives column.", -- i18n-ok
       },
@@ -103,23 +115,58 @@ local function Text(L, key, fallback)
   return type(value) == "string" and value ~= "" and value or fallback
 end
 
---- Center notice options for `entry` in the language of `L`.
-function WhatsNew.BuildNoticeOptions(entry, L)
-  local fields = {}
+-- The installed isiLive version, or nil when the TOC cannot be read.
+local function DefaultGetVersion()
+  local helpers = addonTable.ContextHelpers
+  if type(helpers) ~= "table" or type(helpers.GetAddonVersionRaw) ~= "function" then
+    return nil
+  end
+  local ok, version = pcall(helpers.GetAddonVersionRaw, addonName or "isiLive")
+  return ok and type(version) == "string" and version ~= "?" and version ~= "" and version or nil
+end
+
+--- Center notice options for `entry` in the language of `L`: hero header
+--- (entry icon, title, subtitle), one feature tile per field and the confirm
+--- button. `version` (optional) follows the eyebrow.
+function WhatsNew.BuildNoticeOptions(entry, L, version)
+  local features = {}
   for _, field in ipairs(entry.fields or {}) do
-    -- Description values use the smaller compact field font.
-    fields[#fields + 1] = {
-      label = Text(L, field.labelKey, field.labelFallback),
-      value = field.valueKey and Text(L, field.valueKey, field.valueFallback) or field.valueFallback,
-      compact = true,
+    features[#features + 1] = {
+      icon = field.icon or entry.icon,
+      title = Text(L, field.labelKey, field.labelFallback),
+      text = field.valueKey and Text(L, field.valueKey, field.valueFallback) or field.valueFallback,
     }
+  end
+  local eyebrow = Text(L, "WHATS_NEW_EYEBROW", "What's new")
+  if type(version) == "string" and version ~= "" then
+    eyebrow = eyebrow .. " · " .. version
   end
   return {
     noticeKind = "info",
-    eyebrow = Text(L, "WHATS_NEW_EYEBROW", "What's new"),
+    eyebrow = eyebrow,
     title = Text(L, entry.titleKey, entry.titleFallback),
-    fields = fields,
+    heroIcon = entry.icon,
+    subtitle = Text(L, "WHATS_NEW_SUBTITLE", "Here is what changed since last time."),
+    features = features,
+    confirmLabel = Text(L, "WHATS_NEW_CONFIRM", "Got it!"),
   }
+end
+
+--- Card options for `entry` that rebuild themselves in the new language on
+--- a language switch. Shared by the login card and the demo preview (F8).
+-- @param getL function|nil returns the current locale table
+-- @param getVersion function|nil returns the isiLive version (default: TOC)
+function WhatsNew.BuildCard(entry, getL, getVersion)
+  getVersion = type(getVersion) == "function" and getVersion or DefaultGetVersion
+  local function Build()
+    local L = type(getL) == "function" and getL() or nil
+    local options = WhatsNew.BuildNoticeOptions(entry, L, getVersion())
+    options.rebuild = function()
+      return { durationSeconds = WhatsNew.DURATION_SECONDS, showOptions = Build() }
+    end
+    return options
+  end
+  return Build()
 end
 
 local function DefaultAfter(delay, fn)
@@ -132,11 +179,12 @@ local function DefaultAfter(delay, fn)
 end
 
 --- Creates the login hook.
--- @param deps table { getDB, getL, showCenterNotice, isBusy?, after? }
+-- @param deps table { getDB, getL, showCenterNotice, isBusy?, after?, getVersion? }
 -- @return table { OnLogin, ShowPending }
 function WhatsNew.Create(deps)
   deps = type(deps) == "table" and deps or {}
   local after = type(deps.after) == "function" and deps.after or DefaultAfter
+  local getVersion = type(deps.getVersion) == "function" and deps.getVersion or DefaultGetVersion
   local scheduled = false
   local retries = 0
   local controller = {}
@@ -163,16 +211,7 @@ function WhatsNew.Create(deps)
       end
       return false
     end
-    local function Build()
-      local L = type(deps.getL) == "function" and deps.getL() or nil
-      local options = WhatsNew.BuildNoticeOptions(entry, L)
-      -- A language switch rebuilds the open card in the new language.
-      options.rebuild = function()
-        return { durationSeconds = WhatsNew.DURATION_SECONDS, showOptions = Build() }
-      end
-      return options
-    end
-    deps.showCenterNotice(nil, WhatsNew.DURATION_SECONDS, nil, nil, Build())
+    deps.showCenterNotice(nil, WhatsNew.DURATION_SECONDS, nil, nil, WhatsNew.BuildCard(entry, deps.getL, getVersion))
     db.whatsNewSeen = entry.id
     return true
   end

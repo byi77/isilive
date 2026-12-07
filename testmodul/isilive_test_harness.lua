@@ -97,6 +97,7 @@ local FILE_PATHS = {
   ["isiLive_notice_common.lua"] = "ui/isiLive_notice_common.lua",
   ["isiLive_card_stack.lua"] = "ui/isiLive_card_stack.lua",
   ["isiLive_portal_navigator_notice.lua"] = "ui/isiLive_portal_navigator_notice.lua",
+  ["isiLive_notice_feature_tiles.lua"] = "ui/isiLive_notice_feature_tiles.lua",
   ["isiLive_notice_rich_layout.lua"] = "ui/isiLive_notice_rich_layout.lua",
   ["isiLive_notice.lua"] = "ui/isiLive_notice.lua",
   ["isiLive_status.lua"] = "ui/isiLive_status.lua",
@@ -259,6 +260,7 @@ local IMPLICIT_DEPENDENCIES = {
     "isiLive_notice_common.lua",
     "isiLive_card_stack.lua",
     "isiLive_portal_navigator_notice.lua",
+    "isiLive_notice_feature_tiles.lua",
     "isiLive_notice_rich_layout.lua",
   },
   ["isiLive_sound_utils.lua"] = {

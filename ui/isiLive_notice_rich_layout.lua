@@ -18,6 +18,8 @@ local NoticeCommon = assert(addonTable.NoticeCommon, "isiLive: NoticeCommon miss
 local Colors = addonTable.UICommon and addonTable.UICommon.Colors or {}
 local IncreaseFontSize = NoticeCommon.IncreaseFontSize
 local SetReadableText = NoticeCommon.SetReadableText
+-- Optional: hero header, feature tiles and confirm button (what's-new card).
+local FeatureTiles = addonTable.NoticeFeatureTiles
 -- Test harnesses may load this file without Validators; treat nothing as secret there.
 local IsSecretValue = addonTable.Validators and addonTable.Validators.IsSecretValue
   or function(_value)
@@ -279,6 +281,9 @@ local function HideRichCenterNoticeElements(state)
     end
   end
   RestoreKindIconAnchor(state)
+  if FeatureTiles then
+    FeatureTiles.HideAll(state)
+  end
   if state.titleText then
     state.titleText:Hide()
   end
@@ -374,6 +379,8 @@ local function ApplyRichHeader(state, payload, innerWidth)
   end
   cursorY = cursorY + HEADER_CHIP_HEIGHT + HEADER_TITLE_GAP
 
+  local hasHero = (type(payload.heroIcon) == "string" and payload.heroIcon ~= "")
+    or (type(payload.subtitle) == "string" and payload.subtitle ~= "")
   if type(payload.title) == "string" and payload.title ~= "" and state.titleText then
     state.titleText:ClearAllPoints()
     state.titleText:SetPoint("TOPLEFT", frame, "TOPLEFT", paddingX, -cursorY)
@@ -381,7 +388,12 @@ local function ApplyRichHeader(state, payload, innerWidth)
     state.titleText:SetJustifyH("LEFT")
     SetReadableText(state.titleText, StripBrandPrefix(payload.title))
     state.titleText:Show()
-    cursorY = cursorY + (state.titleText:GetStringHeight() or 0)
+    if hasHero and FeatureTiles then
+      -- Hero header: icon beside the headline, subtitle below it.
+      cursorY = cursorY + FeatureTiles.ApplyHero(state, payload, paddingX, cursorY, innerWidth - HEADER_CLOSE_RESERVE)
+    else
+      cursorY = cursorY + (state.titleText:GetStringHeight() or 0)
+    end
   end
   cursorY = cursorY + HEADER_BOTTOM_GAP
 
@@ -533,6 +545,15 @@ local function ApplyCenterNoticeRichLayout(deps, state, payload, hasTeleportButt
       local showDivider = nextField ~= nil and nextField.grouped ~= true
       cursorY = cursorY + ApplyRichFieldRow(state, state.fieldRows[i], field, contentWidth, cursorY, showDivider)
       actionBottomY = cursorY
+    end
+    cursorY = cursorY + lineGap
+  end
+
+  -- Feature tiles (what's-new card) take the full inner width.
+  if FeatureTiles and type(payload.features) == "table" and #payload.features > 0 then
+    cursorY = FeatureTiles.ApplyTiles(state, payload.features, paddingX, cursorY + 4, innerWidth)
+    if type(payload.confirmLabel) == "string" and payload.confirmLabel ~= "" then
+      cursorY = FeatureTiles.ApplyConfirm(state, payload.confirmLabel, cursorY)
     end
     cursorY = cursorY + lineGap
   end

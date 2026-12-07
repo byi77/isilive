@@ -1820,7 +1820,7 @@ local DEMO_TABLET_SECTIONS = {
   { key = "inkey", ids = { "C1", "C2", "C4", "C14", "C13" } },
   { key = "keyend", ids = { "C7", "C8", "C9", "C10", "C12" } },
   { key = "alerts", ids = { "E1", "E2", "E3", "E6", "E4", "A5" } },
-  { key = "ui", ids = { "F1", "F5", "F6", "F4" } },
+  { key = "ui", ids = { "F1", "F5", "F6", "F8", "F4" } },
   -- Built from the language and font lists, so its ids are not listed here.
   { key = "lang", ids = {} },
 }

@@ -361,7 +361,42 @@ function FactoryDemoCards.PlayMotionTour(ctx, helpers)
   return true
 end
 
---- Tablet actions F5 (card stack) and F6 (motion tour), appended to `actions`.
+-- What's new card (rule 256, tablet action F8): the newest entry exactly as
+-- after login, without touching IsiLiveDB.whatsNewSeen. A second click while
+-- it is open closes it.
+local function IsCenterNoticeActive(ctx)
+  local notice = ctx.centerNotice
+  return type(notice) == "table" and type(notice.IsActive) == "function" and notice.IsActive() == true
+end
+
+function FactoryDemoCards.ToggleWhatsNew(ctx)
+  if ctx._demoWhatsNewShown == true and IsCenterNoticeActive(ctx) then
+    ctx._demoWhatsNewShown = false
+    if type(ctx.SetCenterNoticeVisible) == "function" then
+      ctx.SetCenterNoticeVisible(false)
+    end
+    return false
+  end
+  local whatsNew = ctx.addonTable and ctx.addonTable.WhatsNew
+  local entry = type(whatsNew) == "table" and type(whatsNew.GetLatest) == "function" and whatsNew.GetLatest() or nil
+  if type(entry) ~= "table" or type(whatsNew.BuildCard) ~= "function" or type(ctx.ShowCenterNotice) ~= "function" then
+    return false
+  end
+  ctx.ShowCenterNotice(
+    nil,
+    whatsNew.DURATION_SECONDS,
+    nil,
+    nil,
+    whatsNew.BuildCard(entry, function()
+      return GetL(ctx)
+    end)
+  )
+  ctx._demoWhatsNewShown = true
+  return true
+end
+
+--- Tablet actions F5 (card stack), F6 (motion tour) and F8 (what's new
+--- card), appended to `actions`.
 function FactoryDemoCards.AppendCardMotionActions(ctx, actions, helpers)
   local function Done()
     local locale = GetL(ctx)
@@ -390,6 +425,19 @@ function FactoryDemoCards.AppendCardMotionActions(ctx, actions, helpers)
     description = "Plays every card and window animation once: cards slide in and out, the main window fades.",
     run = function()
       FactoryDemoCards.PlayMotionTour(ctx, helpers)
+      return Done()
+    end,
+  })
+  table.insert(actions, {
+    id = "F8",
+    category = "extras",
+    status = "green",
+    titleKey = "SIM_ACTION_F8_TITLE",
+    descKey = "SIM_ACTION_F8_DESC",
+    title = "What's new card",
+    description = "Shows the newest What's new card as after login; it stays unseen. Click again to close it.",
+    run = function()
+      FactoryDemoCards.ToggleWhatsNew(ctx)
       return Done()
     end,
   })

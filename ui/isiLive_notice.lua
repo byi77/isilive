@@ -715,6 +715,7 @@ end
 local function ApplyCenterNoticeBody(state, message, showOptions, hasTeleportButton)
   local hasRich = (type(showOptions.title) == "string" and showOptions.title ~= "")
     or (type(showOptions.fields) == "table" and #showOptions.fields > 0)
+    or (type(showOptions.features) == "table" and #showOptions.features > 0)
   if hasRich then
     -- Rich mode replaces sublines and the body text. Hide them explicitly so
     -- a previous Show in stack/legacy mode does not leak fragments through.
@@ -1133,6 +1134,10 @@ function Notice.CreateCenterNotice(opts)
   closeButton:SetScript("OnClick", function()
     SetCenterNoticeVisible(state, false)
   end)
+  -- The confirm button of a feature-tile card closes like the close button.
+  state.requestClose = function()
+    SetCenterNoticeVisible(state, false)
+  end
   local cardStack = addonTable.CardStack
   if type(cardStack) == "table" and type(cardStack.Register) == "function" then
     state.section = cardStack.Register(config.cardKind, frame, {
