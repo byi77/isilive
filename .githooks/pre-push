@@ -8,7 +8,7 @@
 #     addon-message size, TOC list, hardcoded strings,
 #     M+ forces DB lifetime, lua_metrics_check)
 #   * lifecycle simulators
-#   * validate_usecases test suite
+#   * validate_usecases test suite (once, inside the coverage run)
 #
 # Mirrors the GitHub Actions workflow (`.github/workflows/lua-check.yml`),
 # so a green pre-push usually guarantees a green CI.

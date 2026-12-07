@@ -309,14 +309,12 @@ jobs:
         run: |
           lua tools/simulate_sender_receiver.lua
 
-      - name: Deterministic Usecase + Rules Logic Validation
-        run: |
-          lua tools/validate_usecases.lua
-
       - name: Install luacov
         run: luarocks install luacov 0.15.0-1
 
       - name: Coverage Run
+        # Also the usecase + rules logic validation: it executes the whole
+        # suite and fails on any failed test, so there is no separate plain run.
         run: |
           eval "$(luarocks path --lua-version 5.1)"
           lua -lluacov tools/validate_usecases.lua

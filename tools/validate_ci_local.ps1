@@ -240,7 +240,8 @@ try {
   Invoke-CheckedCommand "Kick-Tracker Extras Simulator" "lua tools/simulate_kick_tracker_extras.lua"
   Invoke-CheckedCommand "Ready-Check Frame-Overrides Simulator" "lua tools/simulate_ready_check_frame_overrides.lua"
   Invoke-CheckedCommand "Sender-Receiver Roundtrip Simulator" "lua tools/simulate_sender_receiver.lua"
-  Invoke-CheckedCommand "Deterministic Usecase + Rules Logic Validation" "lua tools/validate_usecases.lua"
+  # The coverage run is the usecase + rules logic validation: it executes the
+  # whole suite and fails on any failed test, so no separate plain run.
   Remove-Item -LiteralPath "luacov.stats.out", "luacov.report.out" -ErrorAction SilentlyContinue
   Invoke-CheckedCommand "Coverage Run" "lua -lluacov tools/validate_usecases.lua"
   Invoke-LuaCovReport

@@ -1452,8 +1452,14 @@ local function RegisterArchitectureWorkflowTests(test, Assert)
     AssertContains(
       Assert,
       workflowContent,
-      "lua tools/validate_usecases.lua",
-      "workflow must keep deterministic usecase and rules validation"
+      "lua -lluacov tools/validate_usecases.lua",
+      "workflow must keep deterministic usecase and rules validation (inside the coverage run)"
+    )
+    AssertNotContains(
+      Assert,
+      workflowContent,
+      "name: Deterministic Usecase + Rules Logic Validation",
+      "workflow must not run the usecase suite a second time outside the coverage run"
     )
     AssertContains(
       Assert,
@@ -1931,11 +1937,11 @@ local function RegisterArchitectureWorkflowTests(test, Assert)
       'Invoke-CheckedCommand "Lua Metrics Check" "lua tools/lua_metrics_check.lua"',
       "local preflight must run the same Lua metrics check as the workflow"
     )
-    AssertContains(
+    AssertNotContains(
       Assert,
       localPreflightContent,
-      'Invoke-CheckedCommand "Deterministic Usecase + Rules Logic Validation" "lua tools/validate_usecases.lua"',
-      "local preflight must run the same deterministic validation step as the workflow"
+      '"lua tools/validate_usecases.lua"',
+      "local preflight must not run the usecase suite a second time outside the coverage run"
     )
     AssertContains(
       Assert,
