@@ -433,7 +433,7 @@ Lokale Release-Qualitaet ist absichtlich in statische und Runtime-Gates aufgetei
 3. `tools/validate_rules_logic.lua` validiert aktive Vertraege aus `RULES_LOGIC.md` gegen deterministische Testnamen.
 4. `tools/validate_architecture_rules.lua` validiert aktive Architekturvertraege aus `ARCHITECTURE_RULES.md` gegen deterministische Testnamen.
 5. `tools/validate_usecases.lua` fuehrt beide Validatoren zuerst aus und deckt danach die aktuell registrierten Szenarien aus `tools/usecase_scenarios.lua` ab; die exakte Anzahl wird bei jedem Lauf ausgegeben und die Regelvalidatoren indizieren die entsprechenden deterministischen Tests.
-   Zusaetzlich laeuft der gleiche Validator-Lauf in CI unter `luacov` (`lua -lluacov tools/validate_usecases.lua`), damit `tools/coverage_summary.lua` die Line-Coverage pro Schicht in das GitHub-Actions-Step-Summary schreibt und der vollstaendige `luacov.report.out` als Artefakt hochgeladen wird.
+   Zusaetzlich laeuft der Validator-Lauf in CI und im lokalen Pre-Push-Gate genau einmal und zwar unter `luacov` (`lua -lluacov tools/validate_usecases.lua`; ein eigener Lauf ohne Coverage entfaellt, ein fehlgeschlagener Test bricht auch den Coverage-Lauf ab), damit `tools/coverage_summary.lua` die Line-Coverage pro Schicht in das GitHub-Actions-Step-Summary schreibt und der vollstaendige `luacov.report.out` als Artefakt hochgeladen wird.
    Letzter voller Coverage-Audit-Stand (`2026-08-04`, lokaler Preflight bei 0.9.369): **rund 92.5% Gesamt-Line-Coverage** bei `2328 passed, 0 failed`. Keine Produktionsdatei liegt unter 80.00%. Das Coverage-Gate bleibt bei mindestens 88.00% gesamt und 80.00% pro Produktionsdatei.
    Hier steht bewusst keine exakte Zeilenzahl: die Architektur-Szenarien lesen diese Dokumentationsdatei selbst ein, sodass jede Aenderung an ihr die gemessene Zeilenzahl um wenige Zeilen verschiebt. Eine exakt behauptete Zahl waere damit schon beim naechsten Lauf falsch. Verbindlich sind die Gate-Schwellen, nicht der Momentanwert.
    Historische Baseline (`2026-04-22`, Commit nach Coverage-Einfuehrung): **78.62% Gesamt-Line-Coverage** ueber 19487 Produktionszeilen.
@@ -586,7 +586,10 @@ gebundene Body-Typografie, Fontskalierung und Screen-Clamp-Helfer liegen in
 `ui/isiLive_notice_common.lua`, waehrend `addonTable.Notice` die kompatible
 oeffentliche Fassade behaelt. Das Rich-Info-Karten-Layout (Eyebrow, Titel,
 Trennlinie, Feldzeilen, Teleport-Ueberschrift samt Anordnung und
-Ausblendpfad) wurde nach `ui/isiLive_notice_rich_layout.lua` extrahiert; das
+Ausblendpfad) wurde nach `ui/isiLive_notice_rich_layout.lua` extrahiert;
+`ui/isiLive_notice_feature_tiles.lua` baut daneben das Kachel-Layout der
+What's-new-Karte (Hero mit Icon und Untertitel, eine gerahmte Kachel pro Punkt,
+"Got it!"-Button) im Rich-Center-Notice; andere Karten bleiben unveraendert. Das
 Modul ist einzige Quelle der gemeinsamen Notice-Farb- und Layoutkonstanten,
 die die Fassade als Locals neu bindet. Der Teleport-Button
 (`InsecureActionButtonTemplate`) samt Combat-Deferral bleibt in der Fassade,
