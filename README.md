@@ -11,10 +11,6 @@
 
 **Built for:** Mythic+ players, premade groups, and LFG runs
 
-Unreleased audit checkpoint (2026-10-30): stricter sync identity matching,
-party membership updates during active keys, and stale timestamp rejection.
-Follow-up audit findings are fixed; this checkpoint is not a release.
-
 Bloodlust lockout timers query Sated-class debuffs directly by spell ID, so
 blocked aura-list access does not prevent countdowns or ready alerts.
 
