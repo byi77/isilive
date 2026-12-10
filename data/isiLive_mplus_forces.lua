@@ -12,8 +12,8 @@ addonTable.MPlusForcesBySeason = {
     season = "midnight_s2",
     mdtVersion = "6.3.35",
     sourceCommit = "b558e037b657a45abe82f8e05bcbfdf856167c11",
-    generatedAt = "2026-12-04",
-    expiresAt = "2026-12-19",
+    generatedAt = "2026-12-10",
+    expiresAt = "2026-12-25",
     dungeonCount = 8,
     npcCount = 145,
 
