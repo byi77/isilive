@@ -10,10 +10,10 @@ local _, addonTable = ...
 addonTable.MPlusForcesBySeason = {
   ["midnight_s2"] = {
     season = "midnight_s2",
-    mdtVersion = "6.3.35",
-    sourceCommit = "b558e037b657a45abe82f8e05bcbfdf856167c11",
-    generatedAt = "2026-12-10",
-    expiresAt = "2026-12-25",
+    mdtVersion = "6.3.38",
+    sourceCommit = "bb2c02a7e3474e4ba1816e90564eed5768114952",
+    generatedAt = "2026-12-17",
+    expiresAt = "2027-01-01",
     dungeonCount = 8,
     npcCount = 145,
 
