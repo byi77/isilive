@@ -3,13 +3,14 @@
 Full changelog in the repository:
 https://github.com/byi77/isilive/blob/main/docs/CHANGELOG.md
 
-Current version: `0.9.560`.
+Current version: `0.9.561`.
 
-Unreleased: the Kick column shows "?" when a player's kick is unknown, "-"
+Version 0.9.561: the Kick column shows "?" when a player's kick is unknown, "-"
 only means no interrupt; estimated defensives carry a small corner square;
 dark class, item level and score colours are easier to read; stats box
 settings are translated and French and Turkish texts use their special
-characters; one line replaces the four greyed-out Death Knight switches.
+characters; one line replaces the four greyed-out Death Knight switches;
+the What's new card has a clearer layout.
 
 Version 0.9.560: maintenance with no visible changes; the TTK diagnostics
 are saved only while the runtime log is on instead of in every fight, and a
@@ -393,18 +394,19 @@ markers, and a Bloodlust lockout follow-up.
 
 Version 0.9.440: the Bloodlust timer and all Bloodlust alerts work inside keys again.
 
-<!-- highlights-reviewed-for: 0.9.560 -->
+<!-- highlights-reviewed-for: 0.9.561 -->
 
 Highlights:
+- **Easier to read.** The Kick column shows "?" when a kick is unknown, "-"
+  only means no interrupt. Dark class, item level and score colours are
+  lighter. French and Turkish texts use their special characters.
 - **Defensives column, now on by default (experimental).** While a key runs
   the Def column replaces DPS: up to five defensives and externals per
   player, bright = ready, grey with seconds = cooldown, blue frame = active,
-  blue-grey = estimate for players without isiLive. Run focus hides it but
+  blue-grey and a small corner square = estimate for players without
+  isiLive. Run focus hides it but
   keeps sharing yours. Not yet verified in real keys; demo action C14 previews
   it, Display > M+: Defensives column switches it.
-- **A calmer demo.** The demo opens with the window, the dummy group and the
-  timer only; the tablet is sorted like a real evening and can switch every
-  language and font for a preview.
 - **Roboto interface font.** Optional font with digits of even width, for
   all five languages including Russian.
 - **Voice announcements in one voice.** English and German alerts share

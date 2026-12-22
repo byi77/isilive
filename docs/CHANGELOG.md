@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-12-22 - Version 0.9.561 (patch)
 
 - Change (kick column, rule 50): `-` now only means "no interrupt". A member without isiLive, without fresh data (addon chat is locked in a key, kick data expires after 45 s) or with a run-out cooldown and no new packet shows a muted `?`; the row tooltip explains it. An inspected spec without an interrupt shows `-` without any sync.
 - Change (defensives, rule 269): every estimated icon carries a small light square in the top left corner, also when it looks ready; before, an estimated ready looked exactly like a real one. The row tooltip names the mark.
