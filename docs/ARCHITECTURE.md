@@ -29,8 +29,8 @@ und Reset sperren diese Wiederherstellung gegen veraltete API-Antworten.
 DK-VIP-Umzug (0.9.430, Regel 196): Seelenernter-/Putrefy-Kreuze,
 Pferdeklang-Mute und Ghoul-Reminder gehoeren jetzt isiBlightfallTracker.
 isiLive behaelt die bisherigen Module, Schnittstellen und SavedVariables,
-deaktiviert aber diese vier Runtime-Pfade und ihre Settings-Controls mit
-einem Hinweis auf den Tracker. Bloodlust- und andere VIP-Hilfen bleiben aktiv.
+deaktiviert aber diese vier Runtime-Pfade; in den Settings steht statt der
+vier Schalter eine Hinweiszeile auf den Tracker. Bloodlust- und andere VIP-Hilfen bleiben aktiv.
 
 Seelenernter-Warnung (0.9.429): Getrennte Timer halten Seelenernter fuer
 sieben Sekunden nach dem DT-Cast sowie sieben Sekunden vor der naechsten

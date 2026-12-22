@@ -12,7 +12,7 @@ local SECRET = setmetatable({}, {
 
 -- Channels chosen as exact multiples of 1/255 so the expected hex is exact.
 local SCORE_COLOR = { r = 163 / 255, g = 53 / 255, b = 238 / 255 }
-local SCORE_HEX = "ffa335ee"
+local SCORE_HEX = "ffb761f2" -- epic, lifted to the readable minimum
 
 local function BuildGlobals(getColor)
   return {

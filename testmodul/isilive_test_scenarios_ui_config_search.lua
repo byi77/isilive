@@ -364,9 +364,9 @@ return function(test, ctx)
       end
       Assert.True(dropdownButton:IsShown(), "the hearthstone dropdown button is visible")
 
-      env.Type("ghoul")
-      Assert.True(env.Shown("vipDkGhoulReminder"), "the VIP sub-option matches")
-      Assert.False(env.Shown("vipDkPutrefyWarning"), "its siblings hide")
+      env.Type("brutosaur")
+      Assert.True(env.Shown("vipGildedBrutosaurSound"), "the VIP option matches")
+      Assert.False(env.Shown("vipAstralAurochsSound"), "its siblings hide")
       Assert.True(env.Header("SETTINGS_SECTION_VIP_GUESTS"):IsShown(), "the VIP heading stays")
       Assert.False(env.ContentFrame("line"):IsShown(), "the VIP separator hides")
 

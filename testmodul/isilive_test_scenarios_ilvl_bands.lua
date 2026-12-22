@@ -19,7 +19,9 @@ local QUALITY_COLORS = {
   [2] = { 30 / 255, 1, 0 },
   [0] = { 157 / 255, 157 / 255, 157 / 255 },
 }
-local EPIC, RARE, UNCOMMON, POOR = "ffa335ee", "ff0070dd", "ff1eff00", "ff9d9d9d"
+-- Rare and epic are lifted to the readable minimum brightness; the bright
+-- uncommon green and the poor grey keep Blizzard's exact colour.
+local EPIC, RARE, UNCOMMON, POOR = "ffb761f2", "ff338ce4", "ff1eff00", "ff9d9d9d"
 
 local function BuildEnv(rewards)
   local env = { now = 100, rewardCalls = 0, requestCalls = 0, rewards = rewards }
@@ -76,6 +78,30 @@ return function(test, ctx)
   local function IlvlText(Roster, ilvl)
     return Roster.BuildDisplayData({ name = "Felix", class = "WARRIOR", ilvl = ilvl }, {}).ilvlText
   end
+
+  test.it("Roster text colours keep a minimum brightness and the exact class accent", function()
+    local env = BuildEnv({ [10] = 318, [6] = 311, [2] = 305 })
+    env.globals.RAID_CLASS_COLORS =
+      { DEATHKNIGHT = { r = 0.77, g = 0.12, b = 0.23 }, PALADIN = { r = 0.96, g = 0.55, b = 0.73 } }
+    env.globals.CreateColor = function(r, g, b)
+      return {
+        GenerateHexColor = function()
+          return string.format("ff%02x%02x%02x", r * 255, g * 255, b * 255)
+        end,
+      }
+    end
+    WithRoster(env, function(Roster)
+      local r, g, b = Roster.ReadableTextColor(0.77, 0.12, 0.23)
+      Assert.True(r > 0.77 and g > 0.12 and b > 0.23, "dark red is mixed with white")
+      Assert.True(r > g and r > b, "the hue stays red")
+      local pr, pg, pb = Roster.ReadableTextColor(0.96, 0.55, 0.73)
+      Assert.True(pr == 0.96 and pg == 0.55 and pb == 0.73, "a bright colour comes back unchanged")
+      local display = Roster.BuildDisplayData({ name = "Dk", class = "DEATHKNIGHT" }, {})
+      Assert.True(display.colorHex ~= "ffc41e3a", "the name uses the readable colour")
+      local accent = display.accentColor
+      Assert.True(accent[1] == 0.77 and accent[2] == 0.12 and accent[3] == 0.23, "the accent strip stays exact")
+    end)
+  end)
 
   test.describe("Roster item level season colours", function()
     test.it("maps item levels onto the reward-curve bands", function()

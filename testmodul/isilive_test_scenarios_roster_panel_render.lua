@@ -45,14 +45,14 @@ return function(test, ctx)
     Assert.Equal(cell.texts[1], "|cffff4040" .. "5s|r", "ceil(4.2) = 5; red color code")
   end)
 
-  test("SetKickCellText renders dash when on cooldown but ceil(remain) hits zero", function()
+  test("SetKickCellText renders unknown when the cooldown ran out without a new packet", function()
     local addon = LoadAddonModules({ "isiLive_roster_panel.lua" })
     local RI = addon._RosterInternal
     local cell = MakeCellStub()
 
     RI.SetKickCellText(cell, { syncHasKick = true, syncKickOnCooldown = true, syncKickRemain = 0 })
 
-    Assert.Equal(cell.texts[1], "|cff666666-|r", "zero remaining must collapse to dash")
+    Assert.Equal(cell.texts[1], "|cff8a96a8?|r", "a run-out cooldown must not claim ready or no kick")
   end)
 
   test("SetKickCellText renders compact green ready marker using locale string when available", function()
@@ -77,14 +77,42 @@ return function(test, ctx)
     Assert.Equal(cell.texts[1], "|cff44ff44OK|r", "missing getL must fall back to compact ready marker")
   end)
 
-  test("SetKickCellText renders dash when syncKickOnCooldown is unresolved (nil)", function()
+  test("SetKickCellText renders unknown when no kick state is known", function()
     local addon = LoadAddonModules({ "isiLive_roster_panel.lua" })
     local RI = addon._RosterInternal
     local cell = MakeCellStub()
 
     RI.SetKickCellText(cell, { syncHasKick = true })
+    RI.SetKickCellText(cell, { name = "Peer", unit = "party1" })
 
-    Assert.Equal(cell.texts[1], "|cff666666-|r", "unresolved cooldown state must render dash")
+    Assert.Equal(cell.texts[1], "|cff8a96a8?|r", "unresolved cooldown state must render unknown")
+    Assert.Equal(cell.texts[2], "|cff8a96a8?|r", "a member without kick data must render unknown")
+  end)
+
+  test("SetKickCellText keeps the dash for ghosts and inspected specs without an interrupt", function()
+    local addon = LoadAddonModules({ "isiLive_interrupts.lua", "isiLive_roster_panel.lua" })
+    local RI = addon._RosterInternal
+    local cell = MakeCellStub()
+    local noKickSpec = next(addon.InterruptManifest.noInterruptSpecs)
+    local specs = { party1 = noKickSpec, party2 = 73 }
+    addon.Units = {
+      GetInspectSpecID = function(unit)
+        return specs[unit]
+      end,
+    }
+
+    local healer, warrior, ghost = { unit = "party1" }, { unit = "party2" }, { unit = "party3", isGhost = true }
+    RI.SetKickCellText(cell, healer)
+    RI.SetKickCellText(cell, warrior)
+    RI.SetKickCellText(cell, ghost)
+    RI.SetKickCellText(cell, { unit = "party1", syncHasKick = true, syncKickOnCooldown = false })
+
+    Assert.Equal(cell.texts[1], "|cff666666-|r", "a verified spec without an interrupt needs no sync for the dash")
+    Assert.Equal(cell.texts[2], "|cff8a96a8?|r", "a spec with an interrupt stays unknown without data")
+    Assert.Equal(cell.texts[3], "|cff666666-|r", "a member who left has no kick state")
+    Assert.Equal(cell.texts[4], "|cff44ff44OK|r", "exact sync data wins over the spec")
+    Assert.False(RI.IsKickUnknown(healer), "the tooltip line stays away for a spec without an interrupt")
+    Assert.True(RI.IsKickUnknown(warrior), "the tooltip explains the question mark")
   end)
 
   -- HasReadyCheckHoldInRoster branch coverage. Pure function over a state

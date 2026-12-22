@@ -25,8 +25,7 @@ local function InitializeFactorySecondaryControllers(ctx)
   end
 
   local function IsGroupSyncActive()
-    local isInGroup = type(ctx.IsInGroup) == "function" and ctx.IsInGroup or ctx.isInGroup
-    if type(isInGroup) == "function" and isInGroup() == true then
+    if type(ctx.isInGroup) == "function" and ctx.isInGroup() == true then
       return true
     end
     return type(ctx.isInInstanceGroup) == "function" and ctx.isInInstanceGroup() == true

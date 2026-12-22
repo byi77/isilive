@@ -276,6 +276,7 @@ local function RegisterDisplayTests(test, ctx)
       local color = estimate.text._textColor or {}
       Assert.True(color[3] ~= nil and color[3] > color[1], "estimate: blue-grey, not the white of an exact number")
       Assert.True(estimate.estimateBar._shown == true, "estimate: fill bar")
+      Assert.True(estimate.estimateMark._shown == true, "estimate: corner mark")
       local fullest = 0
       for _, child in ipairs(session.runtime.mainFrame._children or {}) do
         if type(child.slots) == "table" and child._shown then
@@ -340,7 +341,10 @@ local function RegisterDisplayTests(test, ctx)
       Assert.True(sync:find("active, 0:08 left", 1, true) ~= nil, "sync row: running buff")
       local estimate = TooltipFor(session, "party2")
       Assert.True(estimate:find("estimated, see the icon", 1, true) ~= nil, "estimated row: entries")
-      Assert.True(estimate:find("Source: estimated, cooldown shown as a fill", 1, true) ~= nil, "estimated row: source")
+      Assert.True(
+        estimate:find("Source: estimated (small square on the icon), cooldown shown as a fill", 1, true) ~= nil,
+        "estimated row: source"
+      )
       local frozen = TooltipFor(session, "party3")
       Assert.True(frozen:find("0:24 ago (locked during the key)", 1, true) ~= nil, "frozen row: age and note")
     end, Prepare())

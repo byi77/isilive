@@ -158,10 +158,6 @@ SettingsSearch.CONTROL_TAGS = {
   vipGrandExpeditionYakVendorSound = { "mount", "vendor", "sound" },
   vipGildedBrutosaurSound = { "mount", "sound" },
   vipBloodlustDebuffButtonWarning = { "bloodlust", "sated", "button" },
-  vipDkSoulReaperWarning = { "death knight", "dk" },
-  vipDkPutrefyWarning = { "death knight", "dk" },
-  vipDkApocalypseHorseSound = { "death knight", "dk", "sound" },
-  vipDkGhoulReminder = { "death knight", "dk", "pet" },
 }
 
 -- English tags of a control key; "<group>.<key>" reads the nested group.

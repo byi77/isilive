@@ -264,6 +264,19 @@ local function CreateMemberRow(mainFrame, index, rosterTooltip)
   end
   row.readyCheckBackground:Hide()
 
+  -- Light dark ground behind every row: the window is half transparent by
+  -- default, and small coloured text needs it over bright scenery. Weak on
+  -- purpose, so the background opacity setting stays in charge.
+  row.textBacking = row.hoverFrame:CreateTexture(nil, "BACKGROUND", nil, -2)
+  CallIfPresent(row.textBacking, "SetPoint", "TOPLEFT", row.hoverFrame, "TOPLEFT", 0, 0)
+  CallIfPresent(row.textBacking, "SetPoint", "BOTTOMLEFT", row.hoverFrame, "BOTTOMLEFT", 0, 0)
+  CallIfPresent(row.textBacking, "SetPoint", "RIGHT", mainFrame, "RIGHT", -ROW_RIGHT_INSET, 0)
+  CallIfPresent(
+    row.textBacking,
+    "SetColorTexture",
+    unpack((UICommon.Colors and UICommon.Colors.BLACK_OVERLAY_28) or { 0, 0, 0, 0.28 })
+  )
+
   row.highlight = row.hoverFrame:CreateTexture(nil, "BACKGROUND")
   row.highlight:SetAllPoints()
   row.highlight:SetColorTexture(
@@ -793,6 +806,44 @@ local function FormatRunKicksText(runKicks)
 end
 RI.FormatRunKicksText = FormatRunKicksText
 
+-- "-" says one thing only: this player has no interrupt. Everything isiLive
+-- cannot know (no isiLive, no packet for 45 s because addon chat is locked in
+-- a key) is "?", so a tank with a ready kick no longer looks like a healer
+-- without one (rule 50).
+local KICK_NONE_TEXT = "|cff666666-|r"
+local KICK_UNKNOWN_TEXT = "|cff8a96a8?|r"
+
+-- True for the exact no-kick state and for an inspected spec that the
+-- interrupt manifest lists without an interrupt.
+local function IsKickUnavailable(info)
+  if type(info) ~= "table" or info.isGhost == true or info.syncHasKick == false then
+    return true
+  end
+  if info.syncHasKick == true then
+    return false
+  end
+  local manifest = addonTable.InterruptManifest
+  local noKickSpecs = type(manifest) == "table" and manifest.noInterruptSpecs or nil
+  local units = addonTable.Units
+  local getSpecID = type(units) == "table" and units.GetInspectSpecID or nil
+  if type(noKickSpecs) ~= "table" or type(getSpecID) ~= "function" or type(info.unit) ~= "string" then
+    return false
+  end
+  local specID = getSpecID(info.unit)
+  return specID ~= nil and noKickSpecs[specID] == true
+end
+
+--- True while the kick cell of this member shows "?" (tooltip line).
+function RI.IsKickUnknown(info)
+  if IsKickUnavailable(info) then
+    return false
+  end
+  if info.syncKickOnCooldown == true then
+    return math.ceil(info.syncKickRemain or 0) <= 0
+  end
+  return info.syncKickOnCooldown ~= false
+end
+
 local function SetKickCellText(cell, info, getL, runKicks)
   if not cell then
     return
@@ -818,17 +869,14 @@ local function SetKickCellText(cell, info, getL, runKicks)
     end
     return
   end
-  if type(info) ~= "table" or info.syncHasKick == false then
-    SetReadableText(cell, "|cff666666-|r")
+  if IsKickUnavailable(info) then
+    SetReadableText(cell, KICK_NONE_TEXT)
     return
   end
   if info.syncKickOnCooldown == true then
     local secs = math.ceil(info.syncKickRemain or 0)
-    if secs > 0 then
-      SetReadableText(cell, string.format("|cffff4040%ds|r", secs))
-    else
-      SetReadableText(cell, "|cff666666-|r")
-    end
+    -- A cooldown that ran out without a new packet proves nothing.
+    SetReadableText(cell, secs > 0 and string.format("|cffff4040%ds|r", secs) or KICK_UNKNOWN_TEXT)
     return
   end
   if info.syncKickOnCooldown == false then
@@ -837,7 +885,7 @@ local function SetKickCellText(cell, info, getL, runKicks)
     SetReadableText(cell, "|cff44ff44" .. readyText .. "|r")
     return
   end
-  SetReadableText(cell, "|cff666666-|r")
+  SetReadableText(cell, KICK_UNKNOWN_TEXT)
 end
 
 local function ResolveReadyCheckActive(state)

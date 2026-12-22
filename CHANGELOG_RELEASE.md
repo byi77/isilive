@@ -5,6 +5,12 @@ https://github.com/byi77/isilive/blob/main/docs/CHANGELOG.md
 
 Current version: `0.9.560`.
 
+Unreleased: the Kick column shows "?" when a player's kick is unknown, "-"
+only means no interrupt; estimated defensives carry a small corner square;
+dark class, item level and score colours are easier to read; stats box
+settings are translated and French and Turkish texts use their special
+characters; one line replaces the four greyed-out Death Knight switches.
+
 Version 0.9.560: maintenance with no visible changes; the TTK diagnostics
 are saved only while the runtime log is on instead of in every fight, and a
 debug window bundles the admin tools.

@@ -13,7 +13,8 @@ return function(test, ctx)
 
   test("Settings panel exposes VIP guest sound toggle and applies astral aurochs muting", function()
     local createFrameStub, createdFrames = BuildCreateFrameStub()
-    local db = {}
+    local db = { vipDkPutrefyWarningEnabled = true }
+    local labels = { moved = "Now in isiBlightfallTracker" }
     local muted = {}
     local unmuted = {}
 
@@ -40,11 +41,8 @@ return function(test, ctx)
             SETTINGS_VIP_ASTRAL_AUROCHS_SOUND = "Mute Astral Aurochs mount sound",
             SETTINGS_VIP_GRAND_EXPEDITION_YAK_SOUND = "Mute Grand Expedition Yak mount sound",
             SETTINGS_VIP_GILDED_BRUTOSAUR_SOUND = "Mute Trader Brutosaur mount sound",
-            SETTINGS_VIP_DK_SOUL_REAPER_WARNING = "Soul Reaper warning for Unholy DK",
-            SETTINGS_VIP_DK_PUTREFY_WARNING = "Putrefy warning for Unholy DK",
             SETTINGS_VIP_BLOODLUST_DEBUFF_BUTTON_WARNING = "Bloodlust button warning while debuffed",
-            SETTINGS_VIP_DK_APOCALYPSE_HORSE_SOUND = "Mute Riders of the Apocalypse horse sounds",
-            SETTINGS_VIP_DK_GHOUL_REMINDER = "Show missing-ghoul reminder",
+            SETTINGS_VIP_DK_MOVED = labels.moved,
           }
         end,
         getCurrentLocale = function()
@@ -64,12 +62,8 @@ return function(test, ctx)
       local yakCheck = nil
       local yakVendorCheck = nil
       local brutosaurCheck = nil
-      local soulReaperCheck = nil
-      local putrefyCheck = nil
       local bloodlustDebuffCheck = nil
       local dkSeparator = nil
-      local dkHorseCheck = nil
-      local ghoulReminderCheck = nil
       for _, frame in ipairs(createdFrames) do
         if frame._sectionKey == "SETTINGS_SECTION_VIP_GUESTS" then
           vipHeader = vipHeader or frame
@@ -82,19 +76,15 @@ return function(test, ctx)
           yakVendorCheck = frame
         elseif frame._settingKey == "SETTINGS_VIP_GILDED_BRUTOSAUR_SOUND" then
           brutosaurCheck = frame
-        elseif frame._settingKey == "SETTINGS_VIP_DK_SOUL_REAPER_WARNING" then
-          soulReaperCheck = frame
-        elseif frame._settingKey == "SETTINGS_VIP_DK_PUTREFY_WARNING" then
-          putrefyCheck = frame
         elseif frame._settingKey == "SETTINGS_VIP_BLOODLUST_DEBUFF_BUTTON_WARNING" then
           bloodlustDebuffCheck = frame
         elseif frame._settingKey == "SETTINGS_VIP_DK_SEPARATOR" then
           dkSeparator = frame
-        elseif frame._settingKey == "SETTINGS_VIP_DK_APOCALYPSE_HORSE_SOUND" then
-          dkHorseCheck = frame
-        elseif frame._settingKey == "SETTINGS_VIP_DK_GHOUL_REMINDER" then
-          ghoulReminderCheck = frame
         end
+        Assert.True(
+          frame._frameType ~= "CheckButton" or not tostring(frame._settingKey):find("^SETTINGS_VIP_DK_"),
+          "the moved DK helpers must not leave a dead checkbox behind"
+        )
       end
 
       Assert.NotNil(vipHeader, "settings panel should create the VIP guest section")
@@ -103,25 +93,22 @@ return function(test, ctx)
       yakVendorCheck =
         Assert.NotNil(yakVendorCheck, "settings panel should create the grand expedition yak vendor sound checkbox")
       brutosaurCheck = Assert.NotNil(brutosaurCheck, "settings panel should create the gilded brutosaur sound checkbox")
-      soulReaperCheck = Assert.NotNil(soulReaperCheck, "settings panel should create the VIP DK Soul Reaper checkbox")
-      putrefyCheck = Assert.NotNil(putrefyCheck, "settings panel should create the VIP DK Putrefy checkbox")
       bloodlustDebuffCheck =
         Assert.NotNil(bloodlustDebuffCheck, "settings panel should create the VIP Bloodlust debuff checkbox")
       dkSeparator = Assert.NotNil(dkSeparator, "settings panel should create the blue VIP DK separator")
-      dkHorseCheck = Assert.NotNil(dkHorseCheck, "settings panel should create the VIP DK horse-sound child checkbox")
-      Assert.True(soulReaperCheck._disabled, "migrated Soul Reaper control must be disabled")
-      Assert.True(putrefyCheck._disabled, "migrated Putrefy control must be disabled")
-      Assert.True(dkHorseCheck._disabled, "migrated horse-sound control must be disabled")
-      ghoulReminderCheck =
-        Assert.NotNil(ghoulReminderCheck, "settings panel should create the VIP DK ghoul-reminder child checkbox")
-      Assert.True(ghoulReminderCheck._disabled, "migrated ghoul-reminder control must be disabled")
+      local function CountMovedNotes()
+        local count = 0
+        for _, fontString in ipairs(panel.content._fontStrings) do
+          if fontString:GetText() == labels.moved then
+            count = count + 1
+          end
+        end
+        return count
+      end
+      Assert.Equal(CountMovedNotes(), 1, "one line says where the four DK helpers went")
 
       local _, _, _, bloodlustX = bloodlustDebuffCheck:GetPoint()
-      local _, _, _, dkHorseX = dkHorseCheck:GetPoint()
-      local _, _, _, ghoulReminderX = ghoulReminderCheck:GetPoint()
       Assert.Equal(bloodlustX, 16, "Bloodlust debuff warning should be a top-level VIP checkbox")
-      Assert.Equal(dkHorseX, 32, "DK horse-sound mute should stay visually nested under the DK block")
-      Assert.Equal(ghoulReminderX, 32, "DK ghoul reminder should stay visually nested under the DK block")
       Assert.Equal(dkSeparator._height, 1, "VIP DK separator should be a thin one-pixel line")
       Assert.NotNil(dkSeparator.line, "VIP DK separator should own a visible line texture")
       Assert.Equal(dkSeparator.line._height, 1, "VIP DK separator texture should be one pixel tall")
@@ -132,11 +119,7 @@ return function(test, ctx)
       Assert.False(yakCheck:GetChecked(), "grand expedition yak sound mute should default to off")
       Assert.False(yakVendorCheck:GetChecked(), "grand expedition yak vendor sound mute should default to off")
       Assert.False(brutosaurCheck:GetChecked(), "gilded brutosaur sound mute should default to off")
-      Assert.False(soulReaperCheck:GetChecked(), "VIP DK Soul Reaper warning should default to off")
-      Assert.False(putrefyCheck:GetChecked(), "VIP DK Putrefy warning should default to off")
       Assert.False(bloodlustDebuffCheck:GetChecked(), "VIP Bloodlust debuff button warning should default to off")
-      Assert.False(dkHorseCheck:GetChecked(), "VIP DK horse-sound mute should default to off")
-      Assert.False(ghoulReminderCheck:GetChecked(), "VIP DK ghoul reminder should default to off")
 
       local onClick =
         Assert.NotNil(aurochsCheck._scripts and aurochsCheck._scripts.OnClick or nil, "VIP checkbox needs OnClick")
@@ -182,22 +165,6 @@ return function(test, ctx)
       Assert.True(db.vipGildedBrutosaurSoundMuted, "checking the brutosaur option should persist muted=true")
       Assert.Equal(muted[1], 1824124, "brutosaur muting should include the verified first model sound file")
 
-      local soulReaperOnClick = Assert.NotNil(
-        soulReaperCheck._scripts and soulReaperCheck._scripts.OnClick or nil,
-        "Soul Reaper VIP checkbox needs OnClick"
-      )
-      soulReaperCheck:SetChecked(true)
-      soulReaperOnClick(soulReaperCheck)
-      Assert.True(db.vipDkSoulReaperWarningEnabled, "checking Soul Reaper warning should persist enabled=true")
-
-      local putrefyOnClick = Assert.NotNil(
-        putrefyCheck._scripts and putrefyCheck._scripts.OnClick or nil,
-        "Putrefy VIP checkbox needs OnClick"
-      )
-      putrefyCheck:SetChecked(true)
-      putrefyOnClick(putrefyCheck)
-      Assert.True(db.vipDkPutrefyWarningEnabled, "checking Putrefy warning should persist enabled=true")
-
       local bloodlustOnClick = Assert.NotNil(
         bloodlustDebuffCheck._scripts and bloodlustDebuffCheck._scripts.OnClick or nil,
         "Bloodlust debuff VIP checkbox needs OnClick"
@@ -209,23 +176,10 @@ return function(test, ctx)
         "checking Bloodlust debuff warning should persist enabled=true"
       )
 
-      muted = {}
-      local dkHorseOnClick = Assert.NotNil(
-        dkHorseCheck._scripts and dkHorseCheck._scripts.OnClick or nil,
-        "DK horse-sound child checkbox needs OnClick"
-      )
-      dkHorseCheck:SetChecked(true)
-      dkHorseOnClick(dkHorseCheck)
-      Assert.True(db.vipDkApocalypseHorseSoundMuted, "checking DK horse sound should persist muted=true")
-      Assert.Equal(#muted, 0, "retained DK horse setting must not mute sounds owned by isiBlightfallTracker")
-
-      local ghoulReminderOnClick = Assert.NotNil(
-        ghoulReminderCheck._scripts and ghoulReminderCheck._scripts.OnClick or nil,
-        "DK ghoul-reminder child checkbox needs OnClick"
-      )
-      ghoulReminderCheck:SetChecked(true)
-      ghoulReminderOnClick(ghoulReminderCheck)
-      Assert.True(db.vipDkGhoulReminderEnabled, "checking DK ghoul reminder should persist enabled=true")
+      labels.moved = "Jetzt in isiBlightfallTracker"
+      panel.Refresh()
+      Assert.Equal(CountMovedNotes(), 1, "a language change repaints the DK line")
+      Assert.True(db.vipDkPutrefyWarningEnabled, "saved DK values stay untouched")
     end)
   end)
 end

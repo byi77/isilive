@@ -447,6 +447,7 @@ local function RegisterCellTests(test, ctx)
       local own = FindSlot(session, PAIN_SUPPRESSION)
       Assert.Equal(own.text._text, "3m", "own cooldown from 100 s on in minutes")
       Assert.Equal(own.state, "cd", "own cooldown state")
+      Assert.False(own.estimateMark._shown == true, "an exact state carries no estimate mark")
 
       Receive(session, "DEF:102342,0,40", "Peer4-Realm")
       session.Advance(1)
@@ -536,7 +537,10 @@ local function RegisterSensorTests(test, ctx)
       local joined = table.concat(RosterTooltipLines(session), "\n")
       Assert.True(joined:find("Spell6940 |cff8a96a8(external)|r: estimated, see the icon", 1, true) ~= nil, "est.")
       Assert.True(joined:find("Spell642 |cff8a96a8(personal)|r: estimated, see the icon", 1, true) ~= nil, "third slot")
-      Assert.True(joined:find("Source: estimated, cooldown shown as a fill", 1, true) ~= nil, "estimated source")
+      Assert.True(
+        joined:find("Source: estimated (small square on the icon), cooldown shown as a fill", 1, true) ~= nil,
+        "estimated source"
+      )
       Assert.Nil(joined:find("Spell31821", 1, true), "no spec-bound spell without a spec")
 
       -- party4 turns out to run isiLive: the synced list names the spells,
@@ -649,6 +653,7 @@ local function RegisterSensorTests(test, ctx)
       Render(session)
       local bar = FindSlot(session, ICE_BLOCK).estimateBar
       Assert.Equal(FillShare(bar), 0, "never seen: no remaining cooldown drawn")
+      Assert.True(FindSlot(session, ICE_BLOCK).estimateMark._shown == true, "an estimated ready keeps its corner mark")
 
       session.auraUp["party3:" .. ICE_BLOCK] = true
       local start = session.now
@@ -730,6 +735,7 @@ local function RegisterAttributionTests(test, ctx)
       Render(session)
       local slot = FindSlot(session, IRONBARK)
       Assert.Equal(slot.text._text, "?", "unknown talent: no estimate, never ready")
+      Assert.False(slot.estimateMark._shown == true, "the question mark needs no second mark")
       Assert.Nil(SensorFor(session, "party4", IRONBARK), "and no sensor")
       Assert.Equal(FindSlot(session, 22812).state, "estimate", "a baseline spell needs no talent")
     end, Prepare({ talents = "unknown" }))

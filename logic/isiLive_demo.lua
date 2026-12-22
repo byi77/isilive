@@ -41,6 +41,7 @@ local DUMMY_MEMBERS = {
     language = "FR",
     class = "PRIEST",
     role = "HEALER",
+    syncHasKick = false,
     spec = "Holy",
     specID = 257,
     ilvl = 268,
@@ -371,6 +372,10 @@ function Demo.BuildDummyRoster(opts)
       hasIsiLive = true,
       keyMapID = playerKeyMapID,
       keyLevel = playerKeyLevel,
+      -- Sample kick state: in play the own state is always known, so the
+      -- preview must not show the "?" of a player without data.
+      syncHasKick = playerRole ~= "HEALER",
+      syncKickOnCooldown = false,
     },
   }
 

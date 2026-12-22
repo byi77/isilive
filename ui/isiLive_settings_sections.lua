@@ -83,31 +83,18 @@ end
 local CheckboxDescriptionOptions = SettingDescriptionOptions
 local SetCheckboxDescription = SetControlDescription
 
+-- key -> { locale key, English fallback }
 local STATS_BOX_SETTING_LABELS = {
-  enUS = {
-    enabled = "Show player stats box",
-    locked = "Lock player stats box position",
-    alpha = "Stats box background opacity",
-    fontSize = "Stats box font size",
-    displayMode = "Stats box numbers",
-    leech = "Leech",
-    speed = "Speed",
-    durability = "Durability",
-    stamina = "Stamina",
-    avoidance = "Avoidance",
-  },
-  deDE = {
-    enabled = "Statsbox anzeigen",
-    locked = "Position der Statsbox sperren",
-    alpha = "Hintergrund-Deckkraft der Statsbox",
-    fontSize = "Schriftgroesse der Statsbox",
-    displayMode = "Statsbox-Zahlen",
-    leech = "Leech",
-    speed = "Speed",
-    durability = "Haltbarkeit",
-    stamina = "Ausdauer",
-    avoidance = "Vermeidung",
-  },
+  enabled = { "SETTINGS_STATS_BOX_ENABLED", "Show player stats box" },
+  locked = { "SETTINGS_STATS_BOX_LOCKED", "Lock player stats box position" },
+  alpha = { "SETTINGS_STATS_BOX_BG_ALPHA", "Stats box background opacity" },
+  fontSize = { "SETTINGS_STATS_BOX_FONT_SIZE_OFFSET", "Stats box font size" },
+  displayMode = { "SETTINGS_STATS_BOX_DISPLAY_MODE", "Stats box numbers" },
+  leech = { "SETTINGS_STATS_BOX_SHOW_LEECH", "Leech" },
+  speed = { "SETTINGS_STATS_BOX_SHOW_SPEED", "Speed" },
+  durability = { "SETTINGS_STATS_BOX_SHOW_DURABILITY", "Durability" },
+  stamina = { "SETTINGS_STATS_BOX_SHOW_STAMINA", "Stamina" },
+  avoidance = { "SETTINGS_STATS_BOX_SHOW_AVOIDANCE", "Avoidance" },
 }
 
 local STATS_BOX_DISPLAY_MODE_OPTIONS = {
@@ -816,23 +803,10 @@ local function CreateDisplayPreview(canvas, yOffset, config)
   return { frame = frame, sample = sample, caption = caption, title = title, size = size, Refresh = Refresh }, nextY
 end
 
-local function ResolveSettingsLocale(config)
-  local db = type(config.getDB) == "function" and config.getDB() or nil
-  if type(db) == "table" and STATS_BOX_SETTING_LABELS[db.locale] then
-    return db.locale
-  end
-  if type(config.getCurrentLocale) == "function" then
-    local locale = config.getCurrentLocale()
-    if STATS_BOX_SETTING_LABELS[locale] then
-      return locale
-    end
-  end
-  return "enUS"
-end
-
 local function GetStatsBoxSettingLabel(config, key)
-  local labels = STATS_BOX_SETTING_LABELS[ResolveSettingsLocale(config)] or STATS_BOX_SETTING_LABELS.enUS
-  return labels[key] or STATS_BOX_SETTING_LABELS.enUS[key] or key
+  local spec = STATS_BOX_SETTING_LABELS[key]
+  local labels = config.getL()
+  return labels[spec[1]] or spec[2]
 end
 
 local function NormalizeStatsBoxDisplayMode(mode)

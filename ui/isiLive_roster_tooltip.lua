@@ -966,6 +966,13 @@ local function ShowRosterInfoTooltip(
       local formattedDps = FormatCompactTooltipNumber(lastRunDps) or tostring(math.floor(lastRunDps + 0.5))
       tooltip:AddLine(string.format(label, formattedDps), 0.4, 0.8, 1)
     end
+    local rosterInternal = addonTable._RosterInternal
+    local isKickUnknown = type(rosterInternal) == "table" and rosterInternal.IsKickUnknown or nil
+    if (not lastRunKicks or lastRunKicks.live == true) and isKickUnknown and isKickUnknown(info) then
+      local label = type(L.TOOLTIP_KICK_UNKNOWN) == "string" and L.TOOLTIP_KICK_UNKNOWN
+        or "Kick ?: unknown, no live data from this player"
+      tooltip:AddLine(label, 0.6, 0.66, 0.74)
+    end
     -- Run kicks (rule 238): own casts and landed interrupts of the last run,
     -- plus the own missed kicks when that client counted them (rule 240).
     if lastRunKicks then

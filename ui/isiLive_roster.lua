@@ -61,6 +61,56 @@ local function BuildColorHexSafe(r, g, b)
   return string.format("ff%02x%02x%02x", rr, gg, bb)
 end
 
+-- Text colours keep their hue but get a minimum brightness: the window is half
+-- transparent, and Blizzard's darkest class, item and score colours (Death
+-- Knight red, rare blue, epic purple) sank into the scenery behind it.
+local MIN_TEXT_LUMINANCE = 0.25
+
+local function Luminance(r, g, b)
+  local function Linear(c)
+    return c <= 0.04045 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4
+  end
+  return 0.2126 * Linear(r) + 0.7152 * Linear(g) + 0.0722 * Linear(b)
+end
+
+--- Mixes a colour (channels 0..1) with white until it is bright enough for
+-- small text; brighter colours come back unchanged.
+function Roster.ReadableTextColor(r, g, b)
+  if Luminance(r, g, b) >= MIN_TEXT_LUMINANCE then
+    return r, g, b
+  end
+  local low, high = 0, 1
+  for _ = 1, 8 do
+    local mid = (low + high) / 2
+    if Luminance(r + (1 - r) * mid, g + (1 - g) * mid, b + (1 - b) * mid) < MIN_TEXT_LUMINANCE then
+      low = mid
+    else
+      high = mid
+    end
+  end
+  return r + (1 - r) * high, g + (1 - g) * high, b + (1 - b) * high
+end
+
+-- The same for an "aarrggbb" string; anything else comes back unchanged.
+-- Cached: a handful of season colours, asked for on every render.
+local readableHexCache = {}
+
+local function ReadableHex(hex)
+  local cached = readableHexCache[hex]
+  if cached then
+    return cached
+  end
+  local a, r, g, b = hex:match("^(%x%x)(%x%x)(%x%x)(%x%x)$")
+  if not a then
+    return hex
+  end
+  r, g, b = Roster.ReadableTextColor(tonumber(r, 16) / 255, tonumber(g, 16) / 255, tonumber(b, 16) / 255)
+  local result =
+    string.format("%s%02x%02x%02x", a, math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+  readableHexCache[hex] = result
+  return result
+end
+
 local WHITE_CLASS_COLOR = { r = 1, g = 1, b = 1 }
 
 -- Hex markup and accent RGB per class color, built once per color instead of
@@ -76,7 +126,8 @@ local function ResolveClassColorDisplay(knownClassColor)
   if cached and cached.r == r and cached.g == g and cached.b == b then
     return cached.hex, cached.accent
   end
-  local hex = BuildColorHexSafe(r, g, b)
+  -- The text is brightened, the accent strip keeps the exact class colour.
+  local hex = ReadableHex(BuildColorHexSafe(r, g, b))
   local accent = nil
   local nr, ng, nb = tonumber(r), tonumber(g), tonumber(b)
   if knownClassColor and nr and ng and nb then
@@ -168,7 +219,7 @@ function Roster.ColorizeItemLevelText(itemLevel, text)
   if type(colorHex) ~= "string" then
     return text
   end
-  return "|c" .. colorHex .. text .. "|r"
+  return "|c" .. ReadableHex(colorHex) .. text .. "|r"
 end
 
 -- Blizzard's own Mythic+ score colour for a season rating
@@ -213,7 +264,7 @@ function Roster.ColorizeScoreText(score, text)
   if not colorHex then
     return text
   end
-  return "|c" .. colorHex .. text .. "|r"
+  return "|c" .. ReadableHex(colorHex) .. text .. "|r"
 end
 
 function Roster.BuildDisplayData(info, opts)

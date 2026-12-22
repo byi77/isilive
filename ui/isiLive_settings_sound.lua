@@ -246,26 +246,9 @@ local VIP_SOUND_DESCRIPTIONS = {
     descKey = "SETTINGS_VIP_GILDED_BRUTOSAUR_SOUND_DESC",
     fallback = "Mutes the Trader Brutosaur vendor mount ambience.",
   },
-  SETTINGS_VIP_DK_SOUL_REAPER_WARNING = {
-    descKey = "SETTINGS_VIP_DK_SOUL_REAPER_WARNING_DESC",
-    fallback = "Shows a red cross on Soul Reaper for seven seconds after Dark Transformation"
-      .. " and seven seconds before it is ready again.",
-  },
-  SETTINGS_VIP_DK_PUTREFY_WARNING = {
-    descKey = "SETTINGS_VIP_DK_PUTREFY_WARNING_DESC",
-    fallback = "Shows a red warning on Putrefy when Dark Transformation is nearly ready.",
-  },
   SETTINGS_VIP_BLOODLUST_DEBUFF_BUTTON_WARNING = {
     descKey = "SETTINGS_VIP_BLOODLUST_DEBUFF_BUTTON_WARNING_DESC",
     fallback = "Shows a red cross on your Bloodlust button while you have a Sated/Exhaustion debuff.",
-  },
-  SETTINGS_VIP_DK_APOCALYPSE_HORSE_SOUND = {
-    descKey = "SETTINGS_VIP_DK_APOCALYPSE_HORSE_SOUND_DESC",
-    fallback = "Mutes the horse summon sounds from Riders of the Apocalypse.",
-  },
-  SETTINGS_VIP_DK_GHOUL_REMINDER = {
-    descKey = "SETTINGS_VIP_DK_GHOUL_REMINDER_DESC",
-    fallback = "Shows a movable warning when your Unholy ghoul is missing.",
   },
 }
 
@@ -305,24 +288,9 @@ end
 SettingsSound.DescriptionOptions = DescriptionOptions
 SettingsSound.SetDescription = SetDescription
 
--- Retained DK VIP controls: all four helpers are now configured in isiBlightfallTracker.
-local MIGRATED_DK_CONTROL_KEYS = {
-  "vipDkSoulReaperWarning",
-  "vipDkPutrefyWarning",
-  "vipDkApocalypseHorseSound",
-  "vipDkGhoulReminder",
-}
-
-local function ApplyDkMigrationNotice(controls, labels, disable)
-  local notice = labels.SETTINGS_VIP_DK_MOVED or "Configure in isiBlightfallTracker."
-  for _, key in ipairs(MIGRATED_DK_CONTROL_KEYS) do
-    local control = controls[key]
-    if disable and control and control.check and type(control.check.Disable) == "function" then
-      control.check:Disable()
-    end
-    SetDescription(control, notice)
-  end
-end
+-- One line instead of the four DK VIP checkboxes: the helpers moved to
+-- isiBlightfallTracker (rule 196). Saved values stay in the database.
+local DK_MOVED_FALLBACK = "The four Death Knight helpers are now in the isiBlightfallTracker addon."
 
 function SettingsSound.GetSoundSettingEntries()
   local soundUtils = addonTable.SoundUtils
@@ -807,85 +775,6 @@ function SettingsSound.BuildVIPGuestSection(canvas, yOffset, labels, config, con
     end, { kind = "separator" })
   end
 
-  local function CreateVipDkChildSoundCheckbox(controlKey, labelKey, fallbackLabel, dbKey, applyFnName)
-    local desc = VIP_SOUND_DESCRIPTIONS[labelKey] or {}
-    local originalY = yOffset
-    local checkbox, nextY = CreateSettingsCheckbox(canvas, yOffset, labels[labelKey] or fallbackLabel, function()
-      local db = config.getDB()
-      return db[dbKey] == true
-    end, function(checked)
-      local db = config.getDB()
-      db[dbKey] = checked == true
-      local soundUtils = addonTable.SoundUtils
-      if type(soundUtils) == "table" and type(soundUtils[applyFnName]) == "function" then
-        soundUtils[applyFnName](checked)
-      end
-    end, labelKey, DescriptionOptions(labels[desc.descKey] or desc.fallback))
-    controls[controlKey] = checkbox
-    if controls[controlKey] and controls[controlKey].check then
-      controls[controlKey].check._sectionKey = "SETTINGS_SECTION_VIP_GUESTS"
-      if type(controls[controlKey].check.ClearAllPoints) == "function" then
-        controls[controlKey].check:ClearAllPoints()
-        controls[controlKey].check:SetPoint("TOPLEFT", canvas, "TOPLEFT", CHILD_CHECKBOX_OFFSET_X, originalY)
-      end
-    end
-    if
-      controls[controlKey]
-      and controls[controlKey].description
-      and type(controls[controlKey].description.GetPoint) == "function"
-    then
-      local point, _, relativePoint, _, y = controls[controlKey].description:GetPoint()
-      if point and type(controls[controlKey].description.ClearAllPoints) == "function" then
-        controls[controlKey].description:ClearAllPoints()
-        controls[controlKey].description:SetPoint(point, canvas, relativePoint, CHILD_CHECKBOX_OFFSET_X, y or 0)
-      end
-    end
-    yOffset = nextY
-  end
-
-  local function CreateVipDkChildCheckbox(controlKey, labelKey, fallbackLabel, dbKey, onChanged, defaultOn)
-    local desc = VIP_SOUND_DESCRIPTIONS[labelKey] or {}
-    local originalY = yOffset
-    local checkbox, nextY = CreateSettingsCheckbox(canvas, yOffset, labels[labelKey] or fallbackLabel, function()
-      local db = config.getDB()
-      if defaultOn == true then
-        return db[dbKey] ~= false
-      end
-      return db[dbKey] == true
-    end, function(checked)
-      local db = config.getDB()
-      db[dbKey] = checked == true
-      if type(onChanged) == "function" then
-        onChanged()
-      else
-        local vipDkAssist = addonTable.VipDkAssist
-        if type(vipDkAssist) == "table" and type(vipDkAssist.HandleEvent) == "function" then
-          vipDkAssist.HandleEvent("PLAYER_SPECIALIZATION_CHANGED")
-        end
-      end
-    end, labelKey, DescriptionOptions(labels[desc.descKey] or desc.fallback))
-    controls[controlKey] = checkbox
-    if controls[controlKey] and controls[controlKey].check then
-      controls[controlKey].check._sectionKey = "SETTINGS_SECTION_VIP_GUESTS"
-      if type(controls[controlKey].check.ClearAllPoints) == "function" then
-        controls[controlKey].check:ClearAllPoints()
-        controls[controlKey].check:SetPoint("TOPLEFT", canvas, "TOPLEFT", CHILD_CHECKBOX_OFFSET_X, originalY)
-      end
-    end
-    if
-      controls[controlKey]
-      and controls[controlKey].description
-      and type(controls[controlKey].description.GetPoint) == "function"
-    then
-      local point, _, relativePoint, _, y = controls[controlKey].description:GetPoint()
-      if point and type(controls[controlKey].description.ClearAllPoints) == "function" then
-        controls[controlKey].description:ClearAllPoints()
-        controls[controlKey].description:SetPoint(point, canvas, relativePoint, CHILD_CHECKBOX_OFFSET_X, y or 0)
-      end
-    end
-    yOffset = nextY
-  end
-
   CreateVipWarningCheckbox(
     "vipBloodlustDebuffButtonWarning",
     "SETTINGS_VIP_BLOODLUST_DEBUFF_BUTTON_WARNING",
@@ -899,33 +788,11 @@ function SettingsSound.BuildVIPGuestSection(canvas, yOffset, labels, config, con
     end
   )
   CreateVipDkSeparator()
-  CreateVipWarningCheckbox(
-    "vipDkSoulReaperWarning",
-    "SETTINGS_VIP_DK_SOUL_REAPER_WARNING",
-    "Soul Reaper warning for Unholy DK",
-    "vipDkSoulReaperWarningEnabled"
-  )
-  CreateVipWarningCheckbox(
-    "vipDkPutrefyWarning",
-    "SETTINGS_VIP_DK_PUTREFY_WARNING",
-    "Putrefy warning for Unholy DK",
-    "vipDkPutrefyWarningEnabled"
-  )
-  CreateVipDkChildSoundCheckbox(
-    "vipDkApocalypseHorseSound",
-    "SETTINGS_VIP_DK_APOCALYPSE_HORSE_SOUND",
-    "Mute Riders of the Apocalypse horse sounds",
-    "vipDkApocalypseHorseSoundMuted",
-    "ApplyDkApocalypseHorseSoundSetting"
-  )
-  CreateVipDkChildCheckbox(
-    "vipDkGhoulReminder",
-    "SETTINGS_VIP_DK_GHOUL_REMINDER",
-    "Show missing-ghoul reminder",
-    "vipDkGhoulReminderEnabled"
-  )
-
-  ApplyDkMigrationNotice(controls, labels, true)
+  controls.vipDkMovedNote, yOffset =
+    CreateSectionNote(canvas, yOffset, labels.SETTINGS_VIP_DK_MOVED or DK_MOVED_FALLBACK)
+  if controls.vipDkMovedNote then
+    controls.vipDkMovedNote._sectionKey = "SETTINGS_SECTION_VIP_GUESTS"
+  end
 
   return yOffset
 end
@@ -1077,31 +944,6 @@ function SettingsSound.RefreshVIPGuestControls(controls, labels, db)
     )
     controls.vipGildedBrutosaurSound.check:SetChecked(db.vipGildedBrutosaurSoundMuted == true)
   end
-  if controls.vipDkSoulReaperWarning and controls.vipDkSoulReaperWarning.label then
-    controls.vipDkSoulReaperWarning.label:SetText(
-      labels.SETTINGS_VIP_DK_SOUL_REAPER_WARNING or "Soul Reaper warning for Unholy DK"
-    )
-    SetDescription(
-      controls.vipDkSoulReaperWarning,
-      labels.SETTINGS_VIP_DK_SOUL_REAPER_WARNING_DESC
-        or (
-          "Shows a red cross on Soul Reaper for seven seconds after Dark Transformation"
-          .. " and seven seconds before it is ready again."
-        )
-    )
-    controls.vipDkSoulReaperWarning.check:SetChecked(db.vipDkSoulReaperWarningEnabled == true)
-  end
-  if controls.vipDkPutrefyWarning and controls.vipDkPutrefyWarning.label then
-    controls.vipDkPutrefyWarning.label:SetText(
-      labels.SETTINGS_VIP_DK_PUTREFY_WARNING or "Putrefy warning for Unholy DK"
-    )
-    SetDescription(
-      controls.vipDkPutrefyWarning,
-      labels.SETTINGS_VIP_DK_PUTREFY_WARNING_DESC
-        or "Shows a red warning on Putrefy when Dark Transformation is nearly ready."
-    )
-    controls.vipDkPutrefyWarning.check:SetChecked(db.vipDkPutrefyWarningEnabled == true)
-  end
   if controls.vipBloodlustDebuffButtonWarning and controls.vipBloodlustDebuffButtonWarning.label then
     controls.vipBloodlustDebuffButtonWarning.label:SetText(
       labels.SETTINGS_VIP_BLOODLUST_DEBUFF_BUTTON_WARNING or "Bloodlust button warning while debuffed"
@@ -1113,25 +955,5 @@ function SettingsSound.RefreshVIPGuestControls(controls, labels, db)
     )
     controls.vipBloodlustDebuffButtonWarning.check:SetChecked(db.vipBloodlustDebuffButtonWarningEnabled == true)
   end
-  if controls.vipDkApocalypseHorseSound and controls.vipDkApocalypseHorseSound.label then
-    controls.vipDkApocalypseHorseSound.label:SetText(
-      labels.SETTINGS_VIP_DK_APOCALYPSE_HORSE_SOUND or "Mute Riders of the Apocalypse horse sounds"
-    )
-    SetDescription(
-      controls.vipDkApocalypseHorseSound,
-      labels.SETTINGS_VIP_DK_APOCALYPSE_HORSE_SOUND_DESC
-        or "Mutes the horse summon sounds from Riders of the Apocalypse."
-    )
-    controls.vipDkApocalypseHorseSound.check:SetChecked(db.vipDkApocalypseHorseSoundMuted == true)
-  end
-  if controls.vipDkGhoulReminder and controls.vipDkGhoulReminder.label then
-    controls.vipDkGhoulReminder.label:SetText(labels.SETTINGS_VIP_DK_GHOUL_REMINDER or "Show missing-ghoul reminder")
-    SetDescription(
-      controls.vipDkGhoulReminder,
-      labels.SETTINGS_VIP_DK_GHOUL_REMINDER_DESC or "Shows a movable warning when your Unholy ghoul is missing."
-    )
-    controls.vipDkGhoulReminder.check:SetChecked(db.vipDkGhoulReminderEnabled == true)
-  end
-  -- Preserve the retained controls, but keep their migration notice on refresh.
-  ApplyDkMigrationNotice(controls, labels, false)
+  SetLocalizedText(controls.vipDkMovedNote, "SETTINGS_VIP_DK_MOVED", DK_MOVED_FALLBACK, labels)
 end

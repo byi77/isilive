@@ -805,7 +805,6 @@ local function BuildEventHandlersDepsFromContext(ctx)
     sendOwnBackgroundSnapshot = ctx.sendOwnBackgroundSnapshot,
     sendOwnTargetSnapshot = ctx.sendOwnTargetSnapshot,
     shouldShowMainFrameOnStartup = ctx.shouldShowMainFrameOnStartup,
-    armMainFrameRestoreAfterRaid = ctx.armMainFrameRestoreAfterRaid,
     shouldAutoOpenMainFrameOnKeyEnd = ctx.shouldAutoOpenMainFrameOnKeyEnd,
     showKeyEndOutcome = ctx.showKeyEndOutcome,
     clearKeyEndOutcome = ctx.clearKeyEndOutcome,

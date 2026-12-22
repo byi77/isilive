@@ -240,7 +240,7 @@ local function InitializeFactoryDeathAlertControllers(ctx)
         -- secret-value-ok: ctx wrapper is pcall-protected.
         return type(ctx.GetActiveChallengeMapID) == "function" and ctx.GetActiveChallengeMapID() ~= nil
       end,
-      getUnitRole = type(ctx.getUnitRole) == "function" and ctx.getUnitRole or nil,
+      getUnitRole = ctx.GetUnitRole,
       getUnitNameAndRealm = type(ctx.GetUnitNameAndRealm) == "function" and ctx.GetUnitNameAndRealm or nil,
       onRoleDeath = ctx.ShowRoleDeathAlert,
       onChallengeStart = ScheduleDeathAlertPrebuild,

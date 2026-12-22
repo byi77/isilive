@@ -50,6 +50,7 @@ Darstellungsvertraege und Regressionstests stehen in den aktiven Regeln 27,
 15. Der mutierbare Factory-Kompositionskontext wird nicht auf der Addon-Tabelle publiziert.
 16. Der MDT-Forces-Generator verarbeitet fremde Dungeonquellen nur in einer globalfreien, groessen- und instruktionsbegrenzten Sandbox.
 17. Manuell gepflegte Runtime-Saisondaten liegen ausschliesslich im normalisierten Saisonmanifest; Verbraucher und Werkzeuge leiten ihre Indizes daraus ab.
+18. Kein Factory-Kontext liest einen Schluessel, den niemand setzt; bewusst leere Verknuepfungen stehen mit Grund in der Liste des Tests.
 
 ## Regelbloecke
 
@@ -193,3 +194,10 @@ Darstellungsvertraege und Regressionstests stehen in den aktiven Regeln 27,
   - Architecture season manifest is the only manually maintained runtime season source
   - Season manifest compiles dungeon records into all runtime indexes
   - Season intake check rejects IDs that diverge from the season manifest
+
+### RULE-ARCH-FACTORY-KONTEXT-VERKNUEPFUNGEN
+- Regelnummer: 18
+- Status: aktiv
+- Zusammenfassung: Die Verdrahtung ersetzt eine fehlende `ctx`-Verknuepfung durch eine leere Funktion; ein Tippfehler legt dadurch eine Funktion still, ohne dass ein Fehler erscheint. Ein Kompositionstest startet deshalb die echte Factory, protokolliert jeden Lesezugriff auf nie gesetzte Schluessel des Factory-Kontexts und der fuenf Runtime-Kontexte und schlaegt bei jedem unbekannten fehl. Bewusst leere Verknuepfungen stehen im Test mit Grund; ueberholte Eintraege dieser Liste lassen ihn ebenfalls fehlschlagen.
+- Erforderliche Tests:
+  - factory composition root: no ctx link is read that nothing ever sets

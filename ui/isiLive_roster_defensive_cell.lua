@@ -23,7 +23,9 @@ addonTable = addonTable or {}
 --              is locked): blue-grey seconds on the icon, the remaining
 --              estimated cooldown as a dark fill over it and, while the buff
 --              runs, Blizzard's own aura icon with its duration and the
---              pulsing blue border
+--              pulsing blue border; a small square in the top left corner
+--              marks every estimate, also a bare "ready" one: it can be wrong
+--              (a missed buff reads as ready too early)
 -- The full list, the source and its age are in the row tooltip.
 --
 -- Demo source (rule 270, tablet action C14): while a demo provider is set the
@@ -84,6 +86,7 @@ local AMBIGUOUS_MARK = "?"
 local STRIP_WIDTH = ICON_SIZE
 local STRIP_ROW = ICON_SIZE
 local BYTE_STEPS = 255
+local ESTIMATE_MARK_SIZE = 4 -- plus a 1 px dark edge
 
 -- An estimate carries no "~" any more: its numbers are blue-grey, exact
 -- ones white, and the tooltip names the estimate.
@@ -94,6 +97,8 @@ local COLORS = {
   border = { 0.35, 0.7, 1, 1 },
   clock = { 0.62, 0.7, 0.8, 0.9 },
   estimateFill = { 0, 0, 0, 0.65 },
+  estimateMark = { 0.78, 0.86, 1, 1 },
+  estimateMarkEdge = { 0, 0, 0, 0.9 },
 }
 
 local KIND_KEYS = {
@@ -345,6 +350,20 @@ local function CreateSlot(cell, index)
   slot.clock:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", 2, -2)
   SetColor(slot.clock, "SetVertexColor", COLORS.clock)
   slot.clock:Hide()
+
+  local markEdge = overlay:CreateTexture(nil, "OVERLAY", nil, 1)
+  markEdge:SetTexture("Interface\\Buttons\\WHITE8X8")
+  markEdge:SetSize(ESTIMATE_MARK_SIZE + 2, ESTIMATE_MARK_SIZE + 2)
+  markEdge:SetPoint("TOPLEFT", holder, "TOPLEFT", -1, 1)
+  SetColor(markEdge, "SetVertexColor", COLORS.estimateMarkEdge)
+  local mark = overlay:CreateTexture(nil, "OVERLAY", nil, 2)
+  mark:SetTexture("Interface\\Buttons\\WHITE8X8")
+  mark:SetSize(ESTIMATE_MARK_SIZE, ESTIMATE_MARK_SIZE)
+  mark:SetPoint("CENTER", markEdge, "CENTER", 0, 0)
+  SetColor(mark, "SetVertexColor", COLORS.estimateMark)
+  slot.estimateMark, slot.estimateMarkEdge = mark, markEdge
+  mark:Hide()
+  markEdge:Hide()
   return slot
 end
 
@@ -532,6 +551,12 @@ local function EnsureCell(row, mainFrame)
   return cell
 end
 
+-- "?" slots need no mark: they already say that isiLive does not know.
+local function ShowEstimateMark(slot, shown)
+  slot.estimateMark:SetShown(shown)
+  slot.estimateMarkEdge:SetShown(shown)
+end
+
 -- Clears a slot before the next state is applied. A running pulse and an
 -- attached estimate stay when the next state keeps them, so the 1 s repaint
 -- neither restarts the animation nor re-enables the container.
@@ -552,6 +577,7 @@ local function ResetSlot(slot, nextState, keepCountdown)
   end
   slot.state = nil
   if nextState ~= "estimate" then
+    ShowEstimateMark(slot, false)
     slot.estimateBar:Hide()
     if slot.strip then
       slot.strip:Clear()
@@ -601,7 +627,9 @@ local function ApplyEstimateSlot(slot, entry, playerKey)
   local sensors = Sensors()
   slot.state = "estimate"
   SetColor(slot.text, "SetTextColor", COLORS.estimateText)
-  if entry.ambiguous or entry.unverified or entry.untracked then
+  local unclear = entry.ambiguous or entry.unverified or entry.untracked
+  ShowEstimateMark(slot, not unclear)
+  if unclear then
     if slot.strip then
       slot.strip:Clear()
     end
@@ -634,6 +662,7 @@ local function ApplyDemoEstimateSlot(slot, entry)
     slot.strip:Clear()
   end
   slot.state = "estimate"
+  ShowEstimateMark(slot, true)
   local remain = tonumber(entry.remain) or 0
   slot.text:SetText(remain > 0 and RosterDefensiveCell.FormatShort(remain) or "")
   SetColor(slot.text, "SetTextColor", COLORS.estimateText)

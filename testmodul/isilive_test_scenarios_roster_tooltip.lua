@@ -520,7 +520,7 @@ return function(test, ctx)
       Assert.True(callShow(addon, args))
       local found = false
       for _, line in ipairs(args.tooltipFrame._isiLiveTooltipLines) do
-        if line:GetText() == "Rio: |cffa335ee3400|r" then
+        if line:GetText() == "Rio: |cffb761f23400|r" then
           found = true
         end
       end

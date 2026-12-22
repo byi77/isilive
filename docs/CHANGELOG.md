@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Change (kick column, rule 50): `-` now only means "no interrupt". A member without isiLive, without fresh data (addon chat is locked in a key, kick data expires after 45 s) or with a run-out cooldown and no new packet shows a muted `?`; the row tooltip explains it. An inspected spec without an interrupt shows `-` without any sync.
+- Change (defensives, rule 269): every estimated icon carries a small light square in the top left corner, also when it looks ready; before, an estimated ready looked exactly like a real one. The row tooltip names the mark.
+- Change (roster, rule 273): class, item level and score text colours get a minimum brightness (Death Knight red, rare blue and epic purple were hard to read), and every row has a faint dark ground. The class strip on the left keeps the exact colour.
+- Change (settings, rule 196): one line pointing to isiBlightfallTracker replaces the four greyed-out Death Knight switches. Saved values are kept.
+- Fix (settings): the stats box settings were English in French, Russian and Turkish; all labels now come from the locale files ("Schriftgröße" instead of "Schriftgroesse").
+- Fix (frFR, trTR): older texts were written without special characters ("Cle", "Isim"); they now use them. Also corrected: "Artık grup liderisiniz!" and the last German "Oeffnen"/"Aendert".
+- Tests (architecture rule 18): a composition test boots the real factory and fails on every context link that is read but never set. It found a misspelled role link in the death alert (no effect, the fallback used the same function) and two dead links; all three are cleaned up.
 - Change (What's new, rule 256): the What's new card has a new look: the feature icon beside the headline with "That's new since last time" below it, the isiLive version in the eyebrow, one framed tile per point (icon, blue title, description) and a "Got it!" button that closes the card. The defensives tiles have clearer titles (Defensives at a glance, How to read it, With run focus on, Turn it on or off). All five languages.
 - New (demo, rule 256): simulator action F8 "What's new card" (Interface tab) shows the newest card as after login without marking it seen; a second click closes it.
 - Tools: new wowsim scenario `whats_new` (deDE) checks the card and its confirm button.
