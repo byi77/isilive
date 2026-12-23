@@ -90,3 +90,6 @@ docs/UI_MODERNISIERUNG_TODO.md
 
 # wowsim output (tools/wowsim/wowsim.lua)
 tools/wowsim/out/
+
+# Local code graph (graphify), generated per machine
+graphify-out/
