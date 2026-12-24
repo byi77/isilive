@@ -113,7 +113,7 @@ ist (`/isilive selftest all` listet auch alle bestandenen Pruefungen). Neue API-
 Vor dem Patch-Tag warnt der Workflow `.github/workflows/patch-watch.yml` (Regel 262, mittwochs 12 Uhr deutscher Zeit):
 Issue "Patch Watch: TOC interface", wenn die Interface-Nummer eines neueren Test-Clients in der TOC fehlt
 (eintragen nur auf ausdruecklichen Auftrag), und Issue "Patch Watch: API surface", wenn auf dem PTR eine
-genutzte Funktion, ein Event oder ein Enum-Wert entfernt oder inkompatibel geaendert wird. Jeden Fund gegen den
+genutzte Funktion, ein Event oder ein Enum-Wert entfernt oder inkompatibel geaendert wird oder andere Secret-Regeln bekommt (`secret`). Jeden Fund gegen den
 lesenden Code pruefen; harmlose Funde mit exaktem Detailtext in `tools/patch_watch_ack.lua` quittieren (eine
 Quittierung, die kein Fund mehr braucht, nennt der Bericht zum Entfernen). Lokal:
 `lua tools/check_toc_interface.lua --versions=<dir>` bzw. `lua tools/check_api_surface.lua --live=<dir>

@@ -231,6 +231,57 @@ return function(test, ctx)
     Assert.True(skipped:find("skipped", 1, true) ~= nil, "the skip is reported")
   end)
 
+  test("API surface check reports changed secret value rules of functions and widget methods", function()
+    local tool = LoadTool("tools/check_api_surface.lua")
+    local sep = IsWindows() and "\\" or "/"
+    local root = "tools" .. sep .. "cache" .. sep .. "test_api_secret"
+    local function WriteDocs(name, selectCaps, valueCaps)
+      EnsureDir(root .. sep .. name)
+      WriteFile(
+        root .. sep .. name .. sep .. "TestDocumentation.lua",
+        string.format(
+          [[APIDocumentation:AddDocumentationTable({ Name = "Curve", Type = "System", Namespace = "C_Test",
+          Functions = {
+            { Name = "Select", Type = "Function", Arguments = { { Name = "flag", Type = "bool" %s } } },
+          } });
+          APIDocumentation:AddDocumentationTable({ Name = "TestBarAPI", Type = "ScriptObject", Functions = {
+            { Name = "SetValue", Type = "Function", SecretArguments = "AllowedWhenTainted" %s },
+            { Name = "SetOther", Type = "Function", SecretArguments = "AllowedWhenTainted" %s },
+          } });]],
+          selectCaps,
+          valueCaps,
+          valueCaps
+        )
+      )
+    end
+    WriteDocs("live", "", "")
+    WriteDocs("ptr", ', SecretRequiredCaps = { "Toggle" }', ', SecretArgumentsRequiredCaps = { "Scalar" }')
+    local opts = {
+      live = root .. "/live",
+      target = root .. "/ptr",
+      label = "ptr",
+      texts = { 'C_Test.Select(x) CallMethod(bar, "SetValue", 1)' },
+      acknowledged = {},
+    }
+    local code, report = tool.Run(opts)
+    Assert.Equal(code, 1, "a new secret rule needs a look")
+    Assert.True(
+      report:find("| secret | `C_Test.Select` | +flag.SecretRequiredCaps=Toggle |", 1, true) ~= nil,
+      "an argument rule of a function is reported"
+    )
+    Assert.True(
+      report:find("| secret | `:SetValue` | TestBarAPI: +SecretArgumentsRequiredCaps=Scalar |", 1, true) ~= nil,
+      "a widget method named by string is reported"
+    )
+    Assert.Nil(report:find("SetOther", 1, true), "an unused widget method stays out")
+    opts.texts = { "bar:SetOther(1)" }
+    code, report = tool.Run(opts)
+    Assert.Equal(code, 1, "a method call counts as use")
+    Assert.True(report:find("`:SetOther`", 1, true) ~= nil, "and is reported")
+    opts.target = opts.live
+    Assert.Equal((tool.Run(opts)), 0, "equal rules are no finding")
+  end)
+
   -- Rule 265 (package 6 L/M): game data check and next-season draft on small
   -- synthetic DB2 tables; the real CSV download is the patch-watch workflow's job.
   local function Db2Fixture()

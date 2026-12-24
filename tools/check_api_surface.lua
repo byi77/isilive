@@ -18,6 +18,11 @@
 -- live documentation does not know (undocumented globals such as
 -- GetAverageItemLevel) are listed separately and not compared.
 --
+-- Secret Value rules (WoW 12.x: which secret value a function accepts or
+-- returns) are compared as well, also for widget methods (`obj:Method(` or
+-- "Method" strings, compared by name over all widget types). The signature
+-- stays the same there, so such a change shows as kind `secret`.
+--
 -- A target that is not newer than live (stale beta branch) is skipped.
 -- Exit codes: 0 no finding (or skipped), 1 removed or changed surface,
 -- 2 input error. The documentation files are third-party data: they run in
@@ -107,15 +112,51 @@ local function Signature(list)
   return table.concat(parts, ", ")
 end
 
+local function SecretValueText(value)
+  if type(value) ~= "table" then
+    return tostring(value)
+  end
+  local parts = {}
+  for _, item in ipairs(value) do
+    -- Enum placeholders carry no name; only plain strings are comparable.
+    if type(item) == "string" then
+      parts[#parts + 1] = item
+    end
+  end
+  return table.concat(parts, "+")
+end
+
+-- "SecretArguments=X; boolean.SecretRequiredCaps=Toggle", sorted; "" without rules.
+local function SecretRules(fn)
+  local parts = {}
+  local function Collect(prefix, entry)
+    for key, value in pairs(entry) do
+      -- AddAspect only marks the widget; it refuses nothing.
+      if type(key) == "string" and key:find("Secret", 1, true) and key ~= "SecretArgumentsAddAspect" then
+        parts[#parts + 1] = prefix .. key .. "=" .. SecretValueText(value)
+      end
+    end
+  end
+  Collect("", fn)
+  for _, listName in ipairs({ "Arguments", "Returns" }) do
+    for _, field in ipairs(type(fn[listName]) == "table" and fn[listName] or {}) do
+      Collect(tostring(field.Name) .. ".", field)
+    end
+  end
+  table.sort(parts)
+  return table.concat(parts, "; ")
+end
+
 --- Loads every documentation table of `dir` into an index:
 -- functions["C_X.Fn" or "Fn"] = { args, returns }, events[LITERAL] = payload,
--- enums["Name"] = { [field] = true }. Returns index or nil, error.
+-- enums["Name"] = { [field] = true }, methods[Method][widget type] = secret
+-- rules. Returns index or nil, error.
 function M.LoadDocs(dir)
   local files = ListLuaFiles(dir)
   if #files == 0 then
     return nil, "no documentation files in " .. tostring(dir)
   end
-  local index = { functions = {}, events = {}, enums = {}, files = #files }
+  local index = { functions = {}, events = {}, enums = {}, methods = {}, files = #files }
   local collector = {}
   function collector.AddDocumentationTable(_self, documentation)
     if type(documentation) ~= "table" then
@@ -125,7 +166,13 @@ function M.LoadDocs(dir)
     for _, fn in ipairs(type(documentation.Functions) == "table" and documentation.Functions or {}) do
       if type(fn) == "table" and type(fn.Name) == "string" then
         local key = namespace and (namespace .. "." .. fn.Name) or fn.Name
-        index.functions[key] = { args = Signature(fn.Arguments), returns = Signature(fn.Returns) }
+        local secret = SecretRules(fn)
+        index.functions[key] = { args = Signature(fn.Arguments), returns = Signature(fn.Returns), secret = secret }
+        if documentation.Type == "ScriptObject" then
+          index.functions[key].widget = true
+          index.methods[fn.Name] = index.methods[fn.Name] or {}
+          index.methods[fn.Name][tostring(documentation.Name)] = secret
+        end
       end
     end
     for _, event in ipairs(type(documentation.Events) == "table" and documentation.Events or {}) do
@@ -172,9 +219,10 @@ local function ProductionFiles(tocPath)
 end
 
 --- Collects candidate names from source texts (list of strings).
--- Returns { namespaced = set, globals = set, literals = set, enums = set of "X" and "X.Y" }.
+-- Returns { namespaced = set, globals = set, methods = set, literals = set,
+-- enums = set of "X" and "X.Y" }.
 function M.CollectCandidates(texts)
-  local found = { namespaced = {}, globals = {}, literals = {}, enums = {} }
+  local found = { namespaced = {}, globals = {}, methods = {}, literals = {}, enums = {} }
   for _, text in ipairs(texts) do
     for ns, fn in text:gmatch("(C_%w+)[%.:](%u%w*)") do
       found.namespaced[ns .. "." .. fn] = true
@@ -202,6 +250,15 @@ function M.CollectCandidates(texts)
     for name in text:gmatch("[^%w_%.:](%u%w*)%s*%(") do
       found.globals[name] = true
     end
+    for name in text:gmatch(":(%u%w*)%s*%(") do
+      found.methods[name] = true
+    end
+    for name in text:gmatch('"(%u%l%w*)"') do
+      found.methods[name] = true
+    end
+    for name in text:gmatch("pcall%([%w_%.]+%.(%u%w*),") do
+      found.methods[name] = true
+    end
     for literal in text:gmatch('"(%u[%u%d_]+)"') do
       found.literals[literal] = true
     end
@@ -227,7 +284,7 @@ end
 
 --- The used surface: candidates the live documentation knows.
 function M.ResolveUsage(candidates, liveDocs)
-  local used = { functions = {}, events = {}, enums = {}, enumFields = {}, undocumented = {} }
+  local used = { functions = {}, methods = {}, events = {}, enums = {}, enumFields = {}, undocumented = {} }
   for name in pairs(candidates.namespaced) do
     if liveDocs.functions[name] then
       used.functions[name] = true
@@ -238,6 +295,11 @@ function M.ResolveUsage(candidates, liveDocs)
   for name in pairs(candidates.globals) do
     if liveDocs.functions[name] then
       used.functions[name] = true
+    end
+  end
+  for name in pairs(candidates.methods) do
+    if liveDocs.methods[name] then
+      used.methods[name] = true
     end
   end
   for literal in pairs(candidates.literals) do
@@ -256,6 +318,31 @@ function M.ResolveUsage(candidates, liveDocs)
     end
   end
   return used
+end
+
+-- Only the rules that differ: "-old; +new".
+local function SecretDelta(before, after)
+  local function Split(text)
+    local set = {}
+    for part in (text .. "; "):gmatch("(.-); ") do
+      if part ~= "" then
+        set[part] = true
+      end
+    end
+    return set
+  end
+  local old, new, parts = Split(before), Split(after), {}
+  for _, part in ipairs(SortedKeys(old)) do
+    if not new[part] then
+      parts[#parts + 1] = "-" .. part
+    end
+  end
+  for _, part in ipairs(SortedKeys(new)) do
+    if not old[part] then
+      parts[#parts + 1] = "+" .. part
+    end
+  end
+  return table.concat(parts, "; ")
 end
 
 --- Findings of `target` for the used surface: list of { kind, name, detail }.
@@ -293,6 +380,24 @@ function M.Compare(used, liveDocs, targetDocs)
       Diff(name, "arguments", live.args, target.args, true)
     elseif live.returns ~= target.returns then
       Diff(name, "returns", live.returns, target.returns, false)
+    end
+    if target and not live.widget and live.secret ~= target.secret then
+      Add("secret", name, SecretDelta(live.secret, target.secret))
+    end
+  end
+  for _, name in ipairs(SortedKeys(used.methods)) do
+    -- Widget types with the same change share one row.
+    local typesByDelta = {}
+    for widget, before in pairs(liveDocs.methods[name]) do
+      local after = targetDocs.methods[name] and targetDocs.methods[name][widget]
+      if after and after ~= before then
+        local delta = SecretDelta(before, after)
+        typesByDelta[delta] = typesByDelta[delta] or {}
+        typesByDelta[delta][widget] = true
+      end
+    end
+    for _, delta in ipairs(SortedKeys(typesByDelta)) do
+      Add("secret", ":" .. name, table.concat(SortedKeys(typesByDelta[delta]), ", ") .. ": " .. delta)
     end
   end
   for _, name in ipairs(SortedKeys(used.events)) do
@@ -430,7 +535,7 @@ function M.Run(opts)
     end
   end
   lines[#lines + 1] = breaking > 0
-      and "- Status: check the changes below; `changed` and `removed` can break isiLive on patch day."
+      and "- Status: check the changes below; `changed`, `removed` and `secret` can break isiLive on patch day."
     or "- Status: ok, only compatible extensions or acknowledged changes (tools/patch_watch_ack.lua)."
   lines[#lines + 1] = ""
   lines[#lines + 1] = "| Change | Name | Detail |"

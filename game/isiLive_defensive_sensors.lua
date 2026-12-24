@@ -169,6 +169,14 @@ local function Now()
   return nil
 end
 
+-- WoW 12.2 gives every secret value capabilities. IsMouseOver answers carry no
+-- Toggle, so the select refuses them, and its result carries only Color, so
+-- StatusBar:SetValue (Scalar) refuses that. Every cast would be missed and the
+-- slot would read "ready": the estimate stays off there (docs/PATCH_12_2_0.md).
+local function HasSecretCaps()
+  return ResolveFunction(nil, "hasallsecretcaps") ~= nil
+end
+
 --- True when the client offers every API the sensor chain needs. Read only:
 -- nothing is created. Fail-closed after a recorded setup failure.
 -- A "yes" holds for the session (the client's API set does not change at
@@ -176,7 +184,7 @@ end
 local supportedConfirmed = false
 
 function DefensiveSensors.IsSupported()
-  if setupFailure ~= nil then
+  if setupFailure ~= nil or HasSecretCaps() then
     return false
   end
   if supportedConfirmed then
@@ -197,10 +205,16 @@ function DefensiveSensors.IsSupported()
   return supportedConfirmed
 end
 
---- Selftest view (rule 251): supported flag, the first setup failure and the
--- number of containers created this session.
+--- Selftest view (rule 251): supported flag, the first setup failure, whether
+-- the client's secret capabilities block the chain, and the number of
+-- containers created this session.
 function DefensiveSensors.GetHealth()
-  return { supported = DefensiveSensors.IsSupported(), failure = setupFailure, containers = containerCount }
+  return {
+    supported = DefensiveSensors.IsSupported(),
+    failure = setupFailure,
+    blockedBySecretCaps = HasSecretCaps(),
+    containers = containerCount,
+  }
 end
 
 -- Manifest spells a member of `classToken` may have, in display order

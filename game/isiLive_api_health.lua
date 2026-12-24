@@ -174,14 +174,27 @@ local PROBES = {
 
 -- Rule 268: a container setup the client refused this session (create,
 -- filter, group or unit) switched the estimate off; it shows as an ERROR row.
--- A full container budget is no failure (that slot reads "?").
+-- A full container budget is no failure (that slot reads "?"). A client with
+-- secret capabilities (WoW 12.2) blocks the whole chain: its own ERROR row.
 local function AppendDefensiveSensorRows(rows, counts)
   local sensors = addonTable.DefensiveSensors
   if type(sensors) ~= "table" or type(sensors.GetHealth) ~= "function" then
     return
   end
   local okHealth, health = pcall(sensors.GetHealth)
-  if not okHealth or type(health) ~= "table" or type(health.failure) ~= "string" then
+  if not okHealth or type(health) ~= "table" then
+    return
+  end
+  if health.blockedBySecretCaps == true then
+    counts.error = counts.error + 1
+    rows[#rows + 1] = {
+      feature = "Defensive estimate",
+      name = "Secret capabilities",
+      status = "error",
+      detail = "estimate off: blocked by this WoW patch",
+    }
+  end
+  if type(health.failure) ~= "string" then
     return
   end
   counts.error = counts.error + 1

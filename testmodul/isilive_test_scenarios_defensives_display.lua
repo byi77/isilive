@@ -45,7 +45,7 @@ local function IsSecret(session, value)
   return session.secret ~= nil and rawequal(value, session.secret)
 end
 
--- opts: { tracker, design, combat, template = false, secret }
+-- opts: { tracker, design, combat, template = false, secret, secretCaps }
 local function Prepare(opts)
   opts = opts or {}
   return function(globals, session)
@@ -109,6 +109,11 @@ local function Prepare(opts)
     end
     globals.GetCursorPosition = function()
       return session.cursor[1], session.cursor[2]
+    end
+    if opts.secretCaps then
+      globals.hasallsecretcaps = function()
+        return false
+      end
     end
     globals.C_XMLUtil = {
       GetTemplateInfo = function(name)
@@ -611,6 +616,30 @@ local function RegisterSensorTests(test, ctx)
       Assert.Equal(found.status, "error", "as an error row")
       Assert.True(tostring(found.detail):find("group", 1, true) ~= nil, "naming the refused step")
     end, Prepare({ refuseGroups = true }))
+  end)
+
+  test("Defensive estimate stays off on a client with secret capabilities and names it in the selftest", function()
+    local function BlockedRow(session)
+      for _, row in ipairs(session.addon.ApiHealth.Run()) do
+        if row.name == "Secret capabilities" then
+          return row
+        end
+      end
+    end
+    Stress.WithKey(ctx, Fixture, function(session)
+      StubTalents(session)
+      session.Advance(3)
+      local sensors = session.addon.DefensiveSensors
+      Assert.False(sensors.IsSupported(), "WoW 12.2 refuses the sensor chain")
+      Assert.Equal(#session.containers, 0, "no sensor is created")
+      Assert.Equal(#sensors.GetEstimate(session.addon.Sync.NormalizePlayerKey("Peer3", "Realm")), 0, "never ready")
+      local row = Assert.NotNil(BlockedRow(session), "the selftest names the reason")
+      Assert.Equal(row.status, "error", "as an error row")
+    end, Prepare({ secretCaps = true }))
+    Stress.WithKey(ctx, Fixture, function(session)
+      Assert.True(session.addon.DefensiveSensors.IsSupported(), "12.1.7 keeps the estimate")
+      Assert.Nil(BlockedRow(session), "and shows no such row")
+    end, Prepare({}))
   end)
 
   test("Defensive estimate passes secret sensor answers through the curve into the bar", function()

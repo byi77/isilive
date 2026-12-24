@@ -164,7 +164,7 @@ jobs:
                 title: "Patch Watch: API surface",
                 file: "tools/cache/patch_watch/api-surface.md",
                 status: process.env.API_STATUS,
-                intro: "Blizzard API surface isiLive uses, live compared with the newer test clients (rule 262). Check every `removed` and `changed` row against the code that reads it; `extended` rows are compatible.",
+                intro: "Blizzard API surface isiLive uses, live compared with the newer test clients (rule 262). Check every `removed`, `changed` and `secret` row against the code that reads it; `extended` rows are compatible.",
               },
               {
                 key: "game-data",
