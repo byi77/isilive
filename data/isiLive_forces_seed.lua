@@ -7,7 +7,7 @@ addonTable = addonTable or {}
 -- learned route that fits the run (game/isiLive_forces_pace.lua).
 --
 -- Median enemy-forces percentage at each boss kill of timed +12 to
--- +21 keys from public Warcraft Logs reports, as of 2026-12-17. Do not fill
+-- +21 keys from public Warcraft Logs reports, as of 2026-12-24. Do not fill
 -- this table from another addon: external route tables are not ours to
 -- redistribute.
 --
@@ -37,8 +37,8 @@ addonTable.ForcesSeed = {
       routes = {
         ["1-2-3"] = {
           order = { 1, 2, 3 },
-          checkpoints = { 29.9, 75.7, 100 },
-          leanScore = 205.6,
+          checkpoints = { 29.9, 75.6, 100 },
+          leanScore = 205.5,
         },
       },
     },
@@ -46,8 +46,8 @@ addonTable.ForcesSeed = {
       routes = {
         ["1-2-3-4"] = {
           order = { 1, 2, 3, 4 },
-          checkpoints = { 43, 54.1, 66.2, 100 },
-          leanScore = 263.3,
+          checkpoints = { 42, 53.8, 66.1, 100 },
+          leanScore = 261.9,
         },
       },
     },
@@ -55,8 +55,8 @@ addonTable.ForcesSeed = {
       routes = {
         ["1-2-3"] = {
           order = { 1, 2, 3 },
-          checkpoints = { 34.7, 51.8, 100 },
-          leanScore = 186.5,
+          checkpoints = { 34.7, 52.7, 100 },
+          leanScore = 187.4,
         },
       },
     },
@@ -73,8 +73,8 @@ addonTable.ForcesSeed = {
       routes = {
         ["1-2-3-4"] = {
           order = { 1, 2, 3, 4 },
-          checkpoints = { 36.3, 40.3, 75.6, 100 },
-          leanScore = 252.2,
+          checkpoints = { 36.3, 40.3, 76.3, 100 },
+          leanScore = 252.9,
         },
       },
     },
@@ -82,8 +82,8 @@ addonTable.ForcesSeed = {
       routes = {
         ["1-2-3"] = {
           order = { 1, 2, 3 },
-          checkpoints = { 45.5, 64.9, 100 },
-          leanScore = 210.4,
+          checkpoints = { 45.5, 64, 100 },
+          leanScore = 209.5,
         },
       },
     },
