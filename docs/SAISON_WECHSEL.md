@@ -60,7 +60,8 @@ Paket 3 (P0/P1):
   neueren Test-Client (PTR, xPTR, Beta) in `isiLive.toc` steht; fehlt eine,
   oeffnet er das Issue "Patch Watch: TOC interface". Die TOC aendert er nie
   (Regel 262). Stand 2026-11-20: Live 12.1.5 (120105) und PTR 12.1.7 (120107)
-  stehen beide in der TOC.
+  stehen beide in der TOC. Seit 0.9.562 (2026-12-24, 12.1.7 ist live) steht nur
+  noch 120107 in der TOC.
 - [x] E: Derselbe Workflow vergleicht mit `tools/check_api_surface.lua` die von
   isiLive genutzten Blizzard-Funktionen, Events und Enums zwischen Live und
   PTR/PTR2/Beta (generierte API-Doku aus `Gethe/wow-ui-source`) und oeffnet bei
@@ -68,14 +69,12 @@ Paket 3 (P0/P1):
   12.1.7 (70986): `GetInstanceInfo` bekommt hinten `instanceServerID`
   (kompatibel); `PARTY_INVITE_REQUEST` bekommt `isCrossShard` in der Mitte
   des Payloads, der isiLive-Handler liest kein Payload, deshalb in
-  `tools/patch_watch_ack.lua` quittiert. Ein geprueft harmloser Fund wird dort
+  `tools/patch_watch_ack.lua` quittiert (mit 0.9.562 entfernt, 12.1.7 ist live). Ein geprueft harmloser Fund wird dort
   mit exaktem Detailtext und Begruendung eingetragen; nach dem Patch-Tag
   wieder entfernen.
 - Termin (User, 2026-11-20): Patch 12.1.7 kommt am 2026-12-02, nur ein Patch,
-  keine neue Season. `## Interface: 120105, 120107` deckt ihn bereits ab.
-  Am Patch-Tag die Patch-Waechter-Chatzeile bzw. `/isilive selftest` pruefen.
-  Die Quittierung `PARTY_INVITE_REQUEST` meldet der API-Abgleich selbst zum
-  Entfernen, sobald kein Fund sie mehr braucht (Hinweis im Issue).
+  keine neue Season. Am Patch-Tag die Patch-Waechter-Chatzeile bzw.
+  `/isilive selftest` pruefen.
 
 Paket 4 (P1):
 - [x] G: wowsim-Szenario `navigator_layouts` rendert alle 32 Belegungen der

@@ -100,7 +100,7 @@ Pruefen:
 Typische Ursache:
 - neuer WoW-Patch, aber `Interface` noch alt
 
-Vorbeugen: `## Interface` darf mehrere kommagetrennte Werte tragen (`## Interface: 120105, 120107`);
+Vorbeugen: `## Interface` darf mehrere kommagetrennte Werte tragen (z.B. `## Interface: 120107, 120200`);
 `release.yml` prueft jeden Wert. Sobald der PTR-Build des naechsten Patches bekannt ist, den neuen Wert
 zusaetzlich eintragen, dann ist das Addon am Patch-Tag nicht als veraltet markiert. Die Interface-Nummer
 wird nur auf ausdruecklichen Auftrag geaendert.

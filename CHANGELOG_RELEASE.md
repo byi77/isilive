@@ -3,7 +3,10 @@
 Full changelog in the repository:
 https://github.com/byi77/isilive/blob/main/docs/CHANGELOG.md
 
-Current version: `0.9.561`.
+Current version: `0.9.562`.
+
+Version 0.9.562: for WoW patch 12.1.7, no visible changes; the addon lists
+only the current Retail patch, 12.1.5 is no longer listed.
 
 Version 0.9.561: the Kick column shows "?" when a player's kick is unknown, "-"
 only means no interrupt; estimated defensives carry a small corner square;
@@ -394,7 +397,7 @@ markers, and a Bloodlust lockout follow-up.
 
 Version 0.9.440: the Bloodlust timer and all Bloodlust alerts work inside keys again.
 
-<!-- highlights-reviewed-for: 0.9.561 -->
+<!-- highlights-reviewed-for: 0.9.562 -->
 
 Highlights:
 - **Easier to read.** The Kick column shows "?" when a kick is unknown, "-"

@@ -40,15 +40,16 @@ Empfohlene Medienpositionen im CurseForge-Editor:
 isiLive
 The colorful Mythic+ command center for World of Warcraft.
 
-🟦 WoW 12.1.5 Midnight Retail
+🟦 WoW 12.1.7 Midnight Retail
 🟩 Mythic+ Command Center
 🟧 Automatic Setup
-🟪 Version 0.9.476
+🟪 Version 0.9.562
 
 isiLive turns group prep, LFG decisions, dungeon portals, enemy forces, cooldowns, death tracking, and key sharing into one compact window.
 
 [SCREENSHOT: isiLive_MPlus_annotated.png]
 
+New in 0.9.562: ready for WoW patch 12.1.7.
 New in 0.9.476: the killtracker bar shows the real forces during a pull and no longer falls back, and the time pace turns red only past the time limit.
 New in 0.9.475: a banner over the killtracker shows how your key ended: timed, over time, abandoned or group left. The dungeon and key level before a key use the same banner style, in gold.
 New in 0.9.474: isiLive texts, dungeon names and abbreviations follow the isiLive language instead of the game client: German in German, English in every other language. Open cards switch at once, also in the demo.

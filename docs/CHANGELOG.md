@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 - Version 0.9.562 (patch)
+
+- Change: WoW Retail 12.1.7 is the only supported client patch. The TOC lists `## Interface: 120107`; `120105` is gone.
+- Tools: the patch watch acknowledgement for `PARTY_INVITE_REQUEST` is removed, 12.1.7 is live and no finding needs it any more.
+- Docs: README, rules, maintenance and season docs and the CurseForge text name 12.1.7.
+
 ## 2026-12-22 - Version 0.9.561 (patch)
 
 - Change (kick column, rule 50): `-` now only means "no interrupt". A member without isiLive, without fresh data (addon chat is locked in a key, kick data expires after 45 s) or with a run-out cooldown and no new packet shows a muted `?`; the row tooltip explains it. An inspected spec without an interrupt shows `-` without any sync.
